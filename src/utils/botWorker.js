@@ -260,7 +260,7 @@ function getBestMoves(gameState, difficulty, botPlayer) {
 
 // ── Streaming iterative-deepening evaluation (Lichess-style) ─────────────────
 // Posts EVAL_UPDATE after each depth starting at depth 1, and immediately for terminal states.
-const MIN_DISPLAY_DEPTH = 1
+const MIN_DISPLAY_DEPTH = 3
 const MAX_EVAL_DEPTH = 12
 const EVAL_TIME_LIMIT_MS = 4500
 
@@ -269,17 +269,23 @@ function runStreamingEval(gameState) {
     transpositionTable.clear()
   }
   const startTime = Date.now()
+  let lastPostTime = 0
 
   for (let depth = 1; depth <= MAX_EVAL_DEPTH; depth++) {
-    if (Date.now() - startTime > EVAL_TIME_LIMIT_MS) break
+    const elapsed = Date.now() - startTime
+    if (elapsed > EVAL_TIME_LIMIT_MS) break
 
     const score = minimax(gameState, depth, -Infinity, Infinity)
+    const now = Date.now()
+    const isTerminal = Math.abs(score) >= 100
+    const isLastDepth = depth === MAX_EVAL_DEPTH || (now - startTime >= EVAL_TIME_LIMIT_MS)
 
-    if (depth >= MIN_DISPLAY_DEPTH || Math.abs(score) >= 100) {
+    if (depth >= MIN_DISPLAY_DEPTH && (now - lastPostTime >= 120 || isTerminal || isLastDepth)) {
+      lastPostTime = now
       self.postMessage({ type: 'EVAL_UPDATE', score, depth })
     }
 
-    if (Math.abs(score) >= 100) break
+    if (isTerminal) break
   }
 }
 

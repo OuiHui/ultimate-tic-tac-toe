@@ -134,7 +134,7 @@ function MoveHistory({
           <span className="icon">📜</span>
           <span>Move History</span>
           <span className={`status-pill ${isLive ? 'live' : 'history'}`}>
-            {isLive ? 'LIVE' : `VIEWING #${(viewingIndex ?? 0) + 1}`}
+            {isLive ? 'LIVE' : `VIEWING MOVE #${(viewingIndex ?? 0) + 1} OF ${moveHistory.length}`}
           </span>
         </div>
         <div className="header-actions">

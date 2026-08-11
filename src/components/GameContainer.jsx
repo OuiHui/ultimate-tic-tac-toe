@@ -190,10 +190,34 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     }
   }, [gameMode, gameCode, myPlayer, supabase])
 
+  // Helper to extract baseline evaluation score for the displayed state
+  const getInitialEvalScore = useCallback((state, vIndex, history) => {
+    if (!state) return 0
+    if (state.gameOver) {
+      if (state.gameWinner === 'X') return 100
+      if (state.gameWinner === 'O') return -100
+      return 0
+    }
+    const idx = (vIndex !== null && vIndex < history.length)
+      ? vIndex
+      : (history.length > 0 ? history.length - 1 : null)
+
+    if (idx !== null && history[idx] && history[idx].analysis) {
+      const { analysis, player } = history[idx]
+      if (typeof analysis.rawScoreAfter === 'number') {
+        return analysis.rawScoreAfter
+      }
+      if (typeof analysis.scoreAfter === 'number') {
+        return player === 'O' ? -analysis.scoreAfter : analysis.scoreAfter
+      }
+    }
+    return evaluatePosition(state)
+  }, [])
+
   // Asynchronous evaluation effect for displayed state
   useEffect(() => {
-    // 0ms instant baseline update using fast static evaluator
-    setEvalScore(evaluatePosition(displayedState))
+    const initialScore = getInitialEvalScore(displayedState, viewingIndex, moveHistory)
+    setEvalScore(initialScore)
 
     if (displayedState.gameOver) return
 
@@ -208,14 +232,18 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
       )
       const handler = (e) => {
         if (e.data.type === 'EVAL_UPDATE' && active) {
-          setEvalScore(e.data.score ?? 0)
+          const newScore = e.data.score ?? 0
+          setEvalScore(prev => (prev !== newScore ? newScore : prev))
         }
       }
       worker.addEventListener('message', handler)
       worker.postMessage({ type: 'EVALUATE', gameState: snapshot })
     } catch (_) {
       import('../utils/botEngine.js').then(({ getBestMoveScore }) => {
-        if (active) setEvalScore(getBestMoveScore(snapshot))
+        if (active) {
+          const score = getBestMoveScore(snapshot)
+          setEvalScore(prev => (prev !== score ? score : prev))
+        }
       })
     }
 
@@ -225,7 +253,7 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
         worker.terminate()
       }
     }
-  }, [displayedState])
+  }, [displayedState, viewingIndex, moveHistory, getInitialEvalScore])
 
 
   // Online multiplayer setup
@@ -460,6 +488,9 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
           myPlayer={gameMode === 'online' ? myPlayer : null}
           gameMode={gameMode}
           playerColor={playerColor}
+          viewingIndex={viewingIndex}
+          moveHistory={moveHistory}
+          onReturnToLive={stepToLive}
         />
 
         <Timer

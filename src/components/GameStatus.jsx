@@ -1,4 +1,6 @@
-function GameStatus({ gameState, myPlayer, gameMode, playerColor }) {
+import { formatMoveNotation } from '../utils/notationUtils'
+
+function GameStatus({ gameState, myPlayer, gameMode, playerColor, viewingIndex = null, moveHistory = [], onReturnToLive }) {
   if (!gameState) {
     return (
       <div className="game-status">
@@ -9,11 +11,17 @@ function GameStatus({ gameState, myPlayer, gameMode, playerColor }) {
     )
   }
 
+  const isBrowsingHistory = viewingIndex !== null && viewingIndex < moveHistory.length
+  const selectedMove = isBrowsingHistory ? moveHistory[viewingIndex] : null
+
   const currentPlayer = gameState.currentPlayer || 'X'
   const isGameOver = Boolean(gameState.gameOver)
   const winner = gameState.gameWinner || ''
 
   const getPlayerStatusClass = () => {
+    if (isBrowsingHistory) {
+      return 'current-player history-mode'
+    }
     if (isGameOver) {
       if (winner === 'tie') {
         return 'current-player winner tie-winner'
@@ -24,6 +32,10 @@ function GameStatus({ gameState, myPlayer, gameMode, playerColor }) {
   }
 
   const getPlayerDisplayText = () => {
+    if (isBrowsingHistory) {
+      return `Viewing Move #${viewingIndex + 1} of ${moveHistory.length}`
+    }
+
     if (isGameOver) {
       if (winner === 'tie') {
         return 'Game Tied!'
@@ -54,38 +66,58 @@ function GameStatus({ gameState, myPlayer, gameMode, playerColor }) {
     return `Current Turn: Player ${currentPlayer}`
   }
 
-  const showSymbol = !isGameOver && gameMode === 'local'
+  const showSymbol = !isBrowsingHistory && !isGameOver && gameMode === 'local'
+
+  const getInstructionText = () => {
+    if (isBrowsingHistory && selectedMove) {
+      const notation = formatMoveNotation(selectedMove.boardIndex, selectedMove.cellIndex, 'full')
+      return `Move #${selectedMove.moveNumber}: Player ${selectedMove.player} played ${notation}`
+    }
+
+    if (isGameOver) {
+      return winner === 'tie'
+        ? 'Neither player could achieve victory!'
+        : 'Congratulations! Victory achieved!'
+    }
+
+    return gameState.activeBoard === null
+      ? 'Play anywhere'
+      : `Target grid ${gameState.activeBoard + 1}`
+  }
 
   return (
     <div className="game-status">
       <div className={getPlayerStatusClass()}>
-        <span className="current-player-label">{getPlayerDisplayText()}</span>
-        {showSymbol && (
-          <span 
-            className={`player-symbol ${currentPlayer.toLowerCase()}`}
-            style={{ 
-              color: currentPlayer === 'X' ? '#ff3250' : '#00c8ff',
-              marginLeft: '8px',
-              fontWeight: 'bold'
-            }}
-          >
-            {currentPlayer}
-          </span>
-        )}
+        <div className="status-flex-container">
+          <span className="current-player-label">{getPlayerDisplayText()}</span>
+          {showSymbol && (
+            <span 
+              className={`player-symbol ${currentPlayer.toLowerCase()}`}
+              style={{ 
+                color: currentPlayer === 'X' ? '#ff3250' : '#00c8ff',
+                marginLeft: '8px',
+                fontWeight: 'bold'
+              }}
+            >
+              {currentPlayer}
+            </span>
+          )}
+          {isBrowsingHistory && onReturnToLive && (
+            <button className="return-live-btn" onClick={onReturnToLive} title="Return to live game">
+              Return to Live ⏭
+            </button>
+          )}
+        </div>
       </div>
       
       <div className={`game-instruction ${
-        isGameOver 
-          ? winner === 'tie' ? '' : `${(winner || 'X').toLowerCase()}-theme`
-          : `${currentPlayer.toLowerCase()}-theme`
+        isBrowsingHistory
+          ? 'history-theme'
+          : isGameOver 
+            ? winner === 'tie' ? '' : `${(winner || 'X').toLowerCase()}-theme`
+            : `${currentPlayer.toLowerCase()}-theme`
       }`}>
-        {isGameOver 
-          ? winner === 'tie' 
-            ? 'Neither player could achieve victory!' 
-            : 'Congratulations! Victory achieved!'
-          : gameState.activeBoard === null 
-            ? 'Play anywhere' 
-            : `Target grid ${gameState.activeBoard + 1}`}
+        {getInstructionText()}
       </div>
     </div>
   )

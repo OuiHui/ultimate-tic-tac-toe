@@ -27,10 +27,12 @@ export function analyzeMove(prevState, move, nextState, difficulty = 'medium') {
 
   if (!moveEvals || moveEvals.length === 0) {
     const scoreAfter = getPlayerScore(nextState, player)
+    const rawScoreAfter = evaluatePosition(nextState)
     return {
       classification: 'BEST',
       evalDelta: 0,
       scoreAfter,
+      rawScoreAfter,
       bestMove: move,
       isBlunder: false,
     }
@@ -56,6 +58,9 @@ export function analyzeMove(prevState, move, nextState, difficulty = 'medium') {
   )
 
   const playedScore = playedEvalObj ? playedEvalObj.score : getPlayerScore(nextState, player)
+  const rawScoreAfter = playedEvalObj
+    ? playedEvalObj.rawScore
+    : (player === 'X' ? playedScore : -playedScore)
   const evalDelta = Math.max(0, Math.round(bestScore - playedScore))
 
   let classification = 'GOOD'
@@ -78,6 +83,7 @@ export function analyzeMove(prevState, move, nextState, difficulty = 'medium') {
     classification,
     evalDelta,
     scoreAfter: Math.round(playedScore),
+    rawScoreAfter: Math.round(rawScoreAfter),
     bestMove: topBestMove,
     isBlunder,
   }
