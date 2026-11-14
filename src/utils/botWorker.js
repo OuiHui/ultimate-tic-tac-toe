@@ -1,176 +1,234 @@
-// Web Worker: runs minimax / getBotMove off the main thread.
-// Receives: { type: 'BOT_MOVE' | 'HINT', gameState, difficulty, botPlayer }
-// Posts back: { type: ..., move: { boardIndex, cellIndex } | null }
+// src/utils/botWorker.js
+// Web Worker: runs iterative-deepening alpha-beta off the main thread
+// Supports instant cancellation when a new move arrives.
 
 import { WIN_PATTERNS, POSITION_WEIGHTS } from './constants.js'
+import { evaluatePosition } from './evaluator.js'
 
-// ── Inline copies of the pure-JS engine (no React imports) ───────────────────
+// ─── Zobrist Hashing ─────────────────────────────────────────────────────────
+let seed = 0x1337beef
+function rand32() {
+  seed ^= seed << 13
+  seed ^= seed >>> 17
+  seed ^= seed << 5
+  return seed >>> 0
+}
 
+const zobristCell = Array.from({ length: 9 }, () =>
+  Array.from({ length: 9 }, () => [rand32(), rand32()])
+)
+const zobristActive = Array.from({ length: 10 }, () => rand32())
+const zobristTurn = rand32()
+
+function computeInitialHash(state) {
+  let h = state.currentPlayer === 'X' ? zobristTurn : 0
+  const activeIdx = state.activeBoard === null ? 9 : state.activeBoard
+  h = (h ^ zobristActive[activeIdx]) >>> 0
+
+  for (let bi = 0; bi < 9; bi++) {
+    const b = state.boards[bi]
+    for (let ci = 0; ci < 9; ci++) {
+      if (b[ci] === 'X') h = (h ^ zobristCell[bi][ci][0]) >>> 0
+      else if (b[ci] === 'O') h = (h ^ zobristCell[bi][ci][1]) >>> 0
+    }
+  }
+  return h
+}
+
+// ─── Fast In-Place Board Operations ──────────────────────────────────────────
 function checkWinner(cells) {
-  for (const [a, b, c] of WIN_PATTERNS) {
-    if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) return cells[a]
-  }
-  return cells.every(c => c !== '') ? 'tie' : ''
-}
-
-function scoreBoard(cells, player) {
-  const opp = player === 'X' ? 'O' : 'X'
-  let score = 0
-  for (const [a, b, c] of WIN_PATTERNS) {
-    if (cells[a] === 'tie' || cells[b] === 'tie' || cells[c] === 'tie') continue
-    const pc = (cells[a] === player) + (cells[b] === player) + (cells[c] === player)
-    const oc = (cells[a] === opp) + (cells[b] === opp) + (cells[c] === opp)
-    if (oc === 0) {
-      if (pc === 2) score += 10
-      else if (pc === 1) score += 2
-    }
-    if (pc === 0) {
-      if (oc === 2) score -= 10
-      else if (oc === 1) score -= 2
-    }
-  }
-  return score
-}
-
-function evaluatePosition(gameState, depth = 0) {
-  const { boards, wonBoards, gameOver, gameWinner } = gameState
-  if (gameOver) {
-    if (gameWinner === 'X') return 100 + depth
-    if (gameWinner === 'O') return -100 - depth
-    return 0
-  }
-  let score = 0
-  const metaBoard = wonBoards
-  score += scoreBoard(metaBoard, 'X') * 3
-  for (let i = 0; i < 9; i++) {
-    const w = wonBoards[i]
-    const wt = POSITION_WEIGHTS[i]
-    if (w === 'X') score += 10 * wt
-    else if (w === 'O') score -= 10 * wt
-    else if (!w) score += scoreBoard(boards[i], 'X') * 0.3
+  for (let i = 0; i < WIN_PATTERNS.length; i++) {
+    const [a, b, c] = WIN_PATTERNS[i]
+    const v = cells[a]
+    if (v && v !== 'tie' && v === cells[b] && v === cells[c]) return v
   }
   for (let i = 0; i < 9; i++) {
-    if (!wonBoards[i]) {
-      for (let j = 0; j < 9; j++) {
-        if (boards[i][j] === 'X') score += POSITION_WEIGHTS[j] * 0.05
-        else if (boards[i][j] === 'O') score -= POSITION_WEIGHTS[j] * 0.05
-      }
+    if (!cells[i]) return ''
+  }
+  return 'tie'
+}
+
+function checkMacroWinner(wonBoards) {
+  for (let i = 0; i < WIN_PATTERNS.length; i++) {
+    const [a, b, c] = WIN_PATTERNS[i]
+    const v = wonBoards[a]
+    if ((v === 'X' || v === 'O') && v === wonBoards[b] && v === wonBoards[c]) return v
+  }
+  for (let i = 0; i < 9; i++) {
+    if (!wonBoards[i]) return ''
+  }
+  return 'tie'
+}
+
+function wouldWinBoard(board, ci, player) {
+  board[ci] = player
+  let wins = false
+  for (let i = 0; i < WIN_PATTERNS.length; i++) {
+    const [a, b, c] = WIN_PATTERNS[i]
+    if (board[a] === player && board[b] === player && board[c] === player) {
+      wins = true
+      break
     }
   }
-  const { currentPlayer, activeBoard } = gameState
-  let activeAdvantage = 0
-  if (activeBoard === null) {
-    activeAdvantage = 15
-  } else {
-    activeAdvantage = POSITION_WEIGHTS[activeBoard] * 1.5
-    activeAdvantage += scoreBoard(boards[activeBoard], currentPlayer) * 0.2
+  board[ci] = ''
+  return wins
+}
+
+function hasEmptyCell(board) {
+  for (let i = 0; i < 9; i++) {
+    if (!board[i]) return true
   }
-  if (currentPlayer === 'X') {
-    score += activeAdvantage
-  } else {
-    score -= activeAdvantage
-  }
-  return Math.max(-99, Math.min(99, score))
+  return false
 }
 
 function getLegalMoves(state) {
   if (state.gameOver) return []
   const { boards, wonBoards, activeBoard } = state
   const moves = []
+
+  if (activeBoard !== null && !wonBoards[activeBoard]) {
+    const b = boards[activeBoard]
+    for (let ci = 0; ci < 9; ci++) {
+      if (!b[ci]) moves.push({ boardIndex: activeBoard, cellIndex: ci })
+    }
+    return moves
+  }
+
   for (let bi = 0; bi < 9; bi++) {
     if (wonBoards[bi]) continue
-    if (activeBoard !== null && activeBoard !== bi) continue
+    const b = boards[bi]
     for (let ci = 0; ci < 9; ci++) {
-      if (!boards[bi][ci]) moves.push({ boardIndex: bi, cellIndex: ci })
+      if (!b[ci]) moves.push({ boardIndex: bi, cellIndex: ci })
     }
   }
   return moves
 }
 
-function applyMove(state, boardIndex, cellIndex) {
-  const player = state.currentPlayer
-  const newBoards = state.boards.map((board, bi) =>
-    bi === boardIndex
-      ? board.map((cell, ci) => (ci === cellIndex ? player : cell))
-      : board
-  )
-  const newWonBoards = [...state.wonBoards]
-  const localResult = checkWinner(newBoards[boardIndex])
-  if (localResult) newWonBoards[boardIndex] = localResult
-  const metaResult = checkWinner(newWonBoards.map(w => (w === 'tie' ? '' : w)))
-  const allDone = newWonBoards.every(w => w !== '')
-  const gameOver = !!(metaResult) || allDone
-  const gameWinner = metaResult && metaResult !== 'tie'
-    ? metaResult : allDone ? 'tie' : ''
-  let nextActive = null
-  if (!gameOver) {
-    const target = cellIndex
-    if (!newWonBoards[target] && newBoards[target].some(c => !c)) {
-      nextActive = target
-    }
-  }
+function cloneMutableState(state) {
   return {
-    boards: newBoards,
-    wonBoards: newWonBoards,
-    currentPlayer: player === 'X' ? 'O' : 'X',
-    activeBoard: nextActive,
-    gameWinner,
-    gameOver,
-    gameStarted: true,
-    playerXTime: state.playerXTime,
-    playerOTime: state.playerOTime,
+    boards: state.boards.map(b => [...b]),
+    wonBoards: [...state.wonBoards],
+    currentPlayer: state.currentPlayer,
+    activeBoard: state.activeBoard,
+    gameWinner: state.gameWinner || '',
+    gameOver: !!state.gameOver,
+    hash: computeInitialHash(state),
   }
 }
 
-// ─── Transposition Table ──────────────────────────────────────────────────────
+function makeMove(state, bi, ci) {
+  const player = state.currentPlayer
+  const pIdx = player === 'X' ? 0 : 1
+  const prevActive = state.activeBoard
+  const prevWon = state.wonBoards[bi]
+  const prevHash = state.hash
+
+  state.boards[bi][ci] = player
+
+  const localResult = checkWinner(state.boards[bi])
+  if (localResult) state.wonBoards[bi] = localResult
+
+  let gameOver = false
+  let gameWinner = ''
+  if (localResult) {
+    const macroResult = checkMacroWinner(state.wonBoards)
+    if (macroResult) {
+      gameOver = true
+      gameWinner = macroResult
+    }
+  }
+
+  let nextActive = null
+  if (!gameOver) {
+    if (!state.wonBoards[ci] && hasEmptyCell(state.boards[ci])) {
+      nextActive = ci
+    }
+  }
+
+  const prevActiveIdx = prevActive === null ? 9 : prevActive
+  const nextActiveIdx = nextActive === null ? 9 : nextActive
+  state.hash = (
+    prevHash ^
+    zobristCell[bi][ci][pIdx] ^
+    zobristActive[prevActiveIdx] ^
+    zobristActive[nextActiveIdx] ^
+    zobristTurn
+  ) >>> 0
+
+  state.currentPlayer = player === 'X' ? 'O' : 'X'
+  state.activeBoard = nextActive
+  state.gameOver = gameOver
+  state.gameWinner = gameWinner
+
+  return { bi, ci, player, prevActive, prevWon, prevHash }
+}
+
+function unmakeMove(state, undo) {
+  state.boards[undo.bi][undo.ci] = ''
+  state.wonBoards[undo.bi] = undo.prevWon
+  state.currentPlayer = undo.player
+  state.activeBoard = undo.prevActive
+  state.gameOver = false
+  state.gameWinner = ''
+  state.hash = undo.prevHash
+}
+
+// ─── Transposition Table & Move Ordering ─────────────────────────────────────
 const EXACT = 0
 const LOWERBOUND = 1
 const UPPERBOUND = 2
+const MAX_TT_SIZE = 250000
 const transpositionTable = new Map()
 
-function getGameStateKey(state) {
-  let key = ''
-  for (let bi = 0; bi < 9; bi++) {
-    for (let ci = 0; ci < 9; ci++) {
-      const cell = state.boards[bi][ci]
-      key += cell === 'X' ? 'X' : cell === 'O' ? 'O' : '.'
-    }
-  }
-  return `${key}|${state.currentPlayer}|${state.activeBoard === null ? 'N' : state.activeBoard}`
-}
-
-// ── Heuristic move ordering ───────────────────────────────────────────────────
-// Prioritises: TT best move → winning a local board → blocking opponent win → cell weight
 function scoreMoveHeuristic(state, move, ttBestMove) {
-  if (ttBestMove &&
-      move.boardIndex === ttBestMove.boardIndex &&
-      move.cellIndex === ttBestMove.cellIndex) return 1000
-
   const { boardIndex: bi, cellIndex: ci } = move
+  if (ttBestMove && bi === ttBestMove.boardIndex && ci === ttBestMove.cellIndex) {
+    return 10000
+  }
+
   const board = state.boards[bi]
   const player = state.currentPlayer
   const opp = player === 'X' ? 'O' : 'X'
+  let score = POSITION_WEIGHTS[ci] * 2 + POSITION_WEIGHTS[bi]
 
-  // Simulate placing the piece
-  const next = board.map((c, i) => (i === ci ? player : c))
-  if (checkWinner(next) === player) return 500   // wins this local board
-  const nextOpp = board.map((c, i) => (i === ci ? opp : c))
-  if (checkWinner(nextOpp) === opp) return 400   // blocks opponent's local win (detect via hypothetical opp move)
+  if (wouldWinBoard(board, ci, player)) score += 500
+  else if (wouldWinBoard(board, ci, opp)) score += 400
 
-  return POSITION_WEIGHTS[ci]
+  const sendsToResolved =
+    state.wonBoards[ci] !== '' || (bi === ci && !hasEmptyCell(board))
+  if (sendsToResolved) score -= 350
+
+  return score
 }
 
 function orderMoves(state, moves, ttBestMove) {
+  const len = moves.length
+  if (len <= 1) return moves
+  const scored = new Array(len)
+  for (let i = 0; i < len; i++) {
+    const m = moves[i]
+    scored[i] = { m, s: scoreMoveHeuristic(state, m, ttBestMove) }
+  }
+  scored.sort((a, b) => b.s - a.s)
+  for (let i = 0; i < len; i++) {
+    moves[i] = scored[i].m
+  }
   return moves
-    .map(m => ({ m, score: scoreMoveHeuristic(state, m, ttBestMove) }))
-    .sort((a, b) => b.score - a.score)
-    .map(({ m }) => m)
 }
 
-// ── Minimax with alpha-beta + TT ─────────────────────────────────────────────
+// ─── Search Engine with Deadline & Cancellation ──────────────────────────────
+let searchDeadline = Infinity
+let searchAborted = false
+let nodeCount = 0
+
 function minimax(state, depth, alpha, beta) {
+  if ((++nodeCount & 255) === 0 && performance.now() > searchDeadline) {
+    searchAborted = true
+    return 0
+  }
+
   const originalAlpha = alpha
-  const key = getGameStateKey(state)
+  const key = state.hash
 
   const cached = transpositionTable.get(key)
   if (cached && cached.depth >= depth) {
@@ -180,123 +238,217 @@ function minimax(state, depth, alpha, beta) {
     if (alpha >= beta) return cached.score
   }
 
-  if (state.gameOver || depth === 0) return evaluatePosition(state, depth)
+  if (state.gameOver || depth === 0) {
+    return evaluatePosition(state, depth)
+  }
+
   const rawMoves = getLegalMoves(state)
   if (!rawMoves.length) return evaluatePosition(state, depth)
 
-  const ttBestMove = cached?.bestMove ?? null
-  const moves = orderMoves(state, rawMoves, ttBestMove)
-
+  const moves = orderMoves(state, rawMoves, cached?.bestMove ?? null)
   const maximizing = state.currentPlayer === 'X'
   let bestVal = maximizing ? -Infinity : Infinity
-  let bestMove = null
+  let bestMove = moves[0]
 
-  for (const move of moves) {
-    const child = applyMove(state, move.boardIndex, move.cellIndex)
-    const val = minimax(child, depth - 1, alpha, beta)
+  for (let i = 0; i < moves.length; i++) {
+    const move = moves[i]
+    const undo = makeMove(state, move.boardIndex, move.cellIndex)
+    const val = minimax(state, depth - 1, alpha, beta)
+    unmakeMove(state, undo)
+
+    if (searchAborted) return 0
+
     if (maximizing) {
-      if (val > bestVal) { bestVal = val; bestMove = move }
-      alpha = Math.max(alpha, bestVal)
+      if (val > bestVal) {
+        bestVal = val
+        bestMove = move
+      }
+      if (bestVal > alpha) alpha = bestVal
     } else {
-      if (val < bestVal) { bestVal = val; bestMove = move }
-      beta = Math.min(beta, bestVal)
+      if (val < bestVal) {
+        bestVal = val
+        bestMove = move
+      }
+      if (bestVal < beta) beta = bestVal
     }
     if (beta <= alpha) break
   }
 
-  const flag = bestVal <= originalAlpha ? UPPERBOUND : bestVal >= beta ? LOWERBOUND : EXACT
+  const flag =
+    bestVal <= originalAlpha ? UPPERBOUND : bestVal >= beta ? LOWERBOUND : EXACT
   transpositionTable.set(key, { depth, score: bestVal, flag, bestMove })
 
   return bestVal
 }
 
-// ── Fixed-depth search (bot moves & hints) ────────────────────────────────────
-const DEPTHS = { easy: 1, medium: 3, hard: 8 }
-
-function getBotMove(gameState, difficulty, botPlayer) {
-  transpositionTable.clear()
-  const moves = getLegalMoves(gameState)
-  if (!moves.length) return null
-  const depth = DEPTHS[difficulty] ?? 1
-  const botMaximizes = botPlayer === 'X'
-  let bestMove = moves[0]
-  let bestScore = botMaximizes ? -Infinity : Infinity
-  for (const move of moves) {
-    const child = applyMove(gameState, move.boardIndex, move.cellIndex)
-    const score = depth <= 1
-      ? evaluatePosition(child, depth)
-      : minimax(child, depth - 1, -Infinity, Infinity)
-    if (botMaximizes ? score > bestScore : score < bestScore) {
-      bestScore = score
-      bestMove = move
-    }
-  }
-  return bestMove
-}
+// ─── Bot Move & Hint Search ──────────────────────────────────────────────────
+const DEPTHS = { easy: 1, medium: 4, hard: 8 }
 
 function getBestMoves(gameState, difficulty, botPlayer) {
-  transpositionTable.clear()
-  const moves = getLegalMoves(gameState)
-  if (!moves.length) return []
-  const depth = DEPTHS[difficulty] ?? 1
-  const botMaximizes = botPlayer === 'X'
-  let bestScore = botMaximizes ? -Infinity : Infinity
-  let bestMoves = []
-  for (const move of moves) {
-    const child = applyMove(gameState, move.boardIndex, move.cellIndex)
-    const score = depth <= 1
-      ? evaluatePosition(child, depth)
-      : minimax(child, depth - 1, -Infinity, Infinity)
-    if (botMaximizes) {
-      if (score > bestScore) { bestScore = score; bestMoves = [move] }
-      else if (score === bestScore) bestMoves.push(move)
+  if (transpositionTable.size > MAX_TT_SIZE) transpositionTable.clear()
+
+  const state = cloneMutableState(gameState)
+  const rawMoves = getLegalMoves(state)
+  if (!rawMoves.length) return []
+
+  const maxDepth = DEPTHS[difficulty] ?? 1
+  const botMaximizes = (botPlayer ?? state.currentPlayer) === 'X'
+
+  searchDeadline = performance.now() + (difficulty === 'hard' ? 700 : 250)
+  searchAborted = false
+  nodeCount = 0
+
+  let bestMoves = [rawMoves[0]]
+
+  for (let d = 1; d <= maxDepth; d++) {
+    let currentBestScore = botMaximizes ? -Infinity : Infinity
+    let currentBestMoves = []
+    let alpha = -Infinity
+    let beta = Infinity
+
+    const ttEntry = transpositionTable.get(state.hash)
+    const ordered = orderMoves(state, [...rawMoves], ttEntry?.bestMove ?? null)
+
+    for (let i = 0; i < ordered.length; i++) {
+      const move = ordered[i]
+      const undo = makeMove(state, move.boardIndex, move.cellIndex)
+      const score =
+        d <= 1 || state.gameOver
+          ? evaluatePosition(state, d)
+          : minimax(state, d - 1, alpha, beta)
+      unmakeMove(state, undo)
+
+      if (searchAborted) break
+
+      if (botMaximizes) {
+        if (score > currentBestScore) {
+          currentBestScore = score
+          currentBestMoves = [move]
+          alpha = Math.max(alpha, score - 0.001)
+        } else if (Math.abs(score - currentBestScore) < 1e-6) {
+          currentBestMoves.push(move)
+        }
+      } else {
+        if (score < currentBestScore) {
+          currentBestScore = score
+          currentBestMoves = [move]
+          beta = Math.min(beta, score + 0.001)
+        } else if (Math.abs(score - currentBestScore) < 1e-6) {
+          currentBestMoves.push(move)
+        }
+      }
+    }
+
+    if (!searchAborted && currentBestMoves.length > 0) {
+      bestMoves = currentBestMoves
+      if (Math.abs(currentBestScore) >= 100) break
     } else {
-      if (score < bestScore) { bestScore = score; bestMoves = [move] }
-      else if (score === bestScore) bestMoves.push(move)
+      break
     }
   }
+
   return bestMoves
 }
 
-// ── Streaming iterative-deepening evaluation (Lichess-style) ─────────────────
-// Posts EVAL_UPDATE after each depth starting at depth 1, and immediately for terminal states.
-const MIN_DISPLAY_DEPTH = 3
-const MAX_EVAL_DEPTH = 12
-const EVAL_TIME_LIMIT_MS = 4500
-
-function runStreamingEval(gameState) {
-  if (transpositionTable.size > 50000) {
-    transpositionTable.clear()
-  }
-  const startTime = Date.now()
-  let lastPostTime = 0
-
-  for (let depth = 1; depth <= MAX_EVAL_DEPTH; depth++) {
-    const elapsed = Date.now() - startTime
-    if (elapsed > EVAL_TIME_LIMIT_MS) break
-
-    const score = minimax(gameState, depth, -Infinity, Infinity)
-    const now = Date.now()
-    const isTerminal = Math.abs(score) >= 100
-    const isLastDepth = depth === MAX_EVAL_DEPTH || (now - startTime >= EVAL_TIME_LIMIT_MS)
-
-    if (depth >= MIN_DISPLAY_DEPTH && (now - lastPostTime >= 120 || isTerminal || isLastDepth)) {
-      lastPostTime = now
-      self.postMessage({ type: 'EVAL_UPDATE', score, depth })
-    }
-
-    if (isTerminal) break
-  }
+function getBotMove(gameState, difficulty, botPlayer) {
+  const bestMoves = getBestMoves(gameState, difficulty, botPlayer)
+  if (!bestMoves.length) return null
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)]
 }
 
-// ── Message handler ───────────────────────────────────────────────────────────
+// ─── Non-Blocking Streaming Evaluation (Interruptible Between Depths) ────────
+const MIN_DISPLAY_DEPTH = 2
+const MAX_EVAL_DEPTH = 12
+const EVAL_TIME_LIMIT_MS = 2500
+
+let currentEvalJobId = 0
+
+function startStreamingEval(gameState) {
+  // Increment job ID so any in-flight setTimeout depth step immediately stops
+  const jobId = ++currentEvalJobId
+
+  if (transpositionTable.size > MAX_TT_SIZE) {
+    transpositionTable.clear()
+  }
+
+  const state = cloneMutableState(gameState)
+
+  // Immediate return for terminal states (fixes the bug where depth 1 broke before MIN_DISPLAY_DEPTH)
+  if (state.gameOver) {
+    const terminalScore = evaluatePosition(state, 0)
+    self.postMessage({ type: 'EVAL_UPDATE', score: terminalScore, depth: 0 })
+    return
+  }
+
+  const startTime = performance.now()
+  let lastPostTime = 0
+  let prevDepthScore = evaluatePosition(state, 0)
+
+  function stepDepth(depth) {
+    // Abort if a newer message arrived in the worker
+    if (jobId !== currentEvalJobId) return
+
+    const now = performance.now()
+    const elapsed = now - startTime
+    if (depth > MAX_EVAL_DEPTH || elapsed >= EVAL_TIME_LIMIT_MS) return
+
+    // Give each depth a slice of the remaining budget so a single deep ply never hangs the worker
+    searchDeadline = startTime + EVAL_TIME_LIMIT_MS
+    searchAborted = false
+    nodeCount = 0
+
+    const rawScore = minimax(state, depth, -Infinity, Infinity)
+    if (searchAborted || jobId !== currentEvalJobId) return
+
+    const afterTime = performance.now()
+    const isTerminal = Math.abs(rawScore) >= 100
+
+    // Dampen odd/even horizon oscillation for non-terminal scores by blending consecutive plies
+    const stabilizedScore =
+      isTerminal || depth <= 2
+        ? rawScore
+        : rawScore * 0.7 + prevDepthScore * 0.3
+    prevDepthScore = rawScore
+
+    const isLastDepth =
+      depth === MAX_EVAL_DEPTH || afterTime - startTime >= EVAL_TIME_LIMIT_MS
+
+    if (
+      depth >= MIN_DISPLAY_DEPTH ||
+      isTerminal ||
+      isLastDepth
+    ) {
+      if (afterTime - lastPostTime >= 80 || isTerminal || isLastDepth || depth === MIN_DISPLAY_DEPTH) {
+        lastPostTime = afterTime
+        self.postMessage({
+          type: 'EVAL_UPDATE',
+          score: stabilizedScore,
+          depth,
+        })
+      }
+    }
+
+    if (!isTerminal && depth < MAX_EVAL_DEPTH) {
+      // Yield to the worker event loop so new messages (BOT_MOVE / new EVALUATE) can interrupt immediately
+      setTimeout(() => stepDepth(depth + 1), 0)
+    }
+  }
+
+  stepDepth(1)
+}
+
+// ─── Worker Message Handler ──────────────────────────────────────────────────
 self.onmessage = (e) => {
   const { type, gameState, difficulty, botPlayer } = e.data
+
+  // Cancel any ongoing background evaluation immediately when a new command arrives
+  currentEvalJobId++
+
   if (type === 'HINT') {
     const moves = getBestMoves(gameState, difficulty, botPlayer)
     self.postMessage({ type, moves })
   } else if (type === 'EVALUATE') {
-    runStreamingEval(gameState)
+    startStreamingEval(gameState)
   } else {
     const move = getBotMove(gameState, difficulty, botPlayer)
     self.postMessage({ type, move })

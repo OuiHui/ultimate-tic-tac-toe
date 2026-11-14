@@ -17,12 +17,12 @@ Features single-player AI powered by Minimax with Alpha-Beta pruning, live posit
   - [Timer Control System](#timer-control-system)
   - [Move History & Time Travel](#move-history--time-travel)
 - [How AI Works](#how-ai-works)
-  - [Minimax Engine & Search Depth](#minimax-engine--search-depth)
-  - [Transposition Table](#transposition-table)
+  - [Minimax Engine & Search Architecture](#minimax-engine--search-architecture)
+  - [Zobrist Hashing & Transposition Table](#zobrist-hashing--transposition-table)
   - [Heuristic Move Ordering](#heuristic-move-ordering)
-  - [Evaluation Function](#evaluation-function)
-  - [Multithreaded Web Worker Execution](#multithreaded-web-worker-execution)
-  - [Blunder Analysis & Move Classification](#blunder-analysis--move-classification)
+  - [Position Evaluation & Normalization](#position-evaluation--normalization)
+  - [Multithreaded Web Worker Execution & Real-Time Evaluation](#multithreaded-web-worker-execution--real-time-evaluation)
+  - [Blunder Analysis & Win Probability Loss](#blunder-analysis--win-probability-loss)
 - [How Multiplayer Works & System Design](#how-multiplayer-works--system-design)
   - [System Architecture Overview](#system-architecture-overview)
   - [Room Lifecycle & Matchmaking](#room-lifecycle--matchmaking)
@@ -130,67 +130,90 @@ Players can use navigation controls to step through past moves or branch off fro
 
 The AI engine is implemented in pure JavaScript ([`botEngine.js`](src/utils/botEngine.js)) and executed off the main thread inside a dedicated Web Worker ([`botWorker.js`](src/utils/botWorker.js)).
 
-### Minimax Engine & Search Depth
+### Minimax Engine & Search Architecture
 
-The AI evaluates future moves using **Minimax with Alpha-Beta Pruning**:
+The AI evaluates future moves using **Minimax with Alpha-Beta Pruning** and iterative deepening:
 - **Easy**: Search depth 1 (immediate heuristic evaluation of valid moves).
-- **Medium**: Search depth 3 (looks 3 ply ahead).
-- **Hard**: Search depth 8 (deep search utilizing alpha-beta cutoffs and transposition caching).
+- **Medium**: Search depth 4 (looks 4 ply ahead).
+- **Hard**: Search depth 8 (deep search utilizing alpha-beta cutoffs and persistent transposition caching).
 
-Alpha-beta pruning eliminates branches in the search tree that are proven worse than previously analyzed moves, drastically reducing node computations.
+Alpha-beta pruning eliminates branches in the search tree that are mathematically proven inferior to previously searched moves.
 
-### Transposition Table
+Key performance optimizations:
+1. **Zero-Allocation In-Place State Transitions**:
+   - Rather than creating multiple array copies per node via `.map()` and array spread operators, the search initializes a single mutable clone at the search root (`cloneMutableState`).
+   - Tree traversal mutates state in place (`makeMove`) and restores it via an undo token (`unmakeMove`), eliminating heap allocations and garbage collection pauses inside recursive search loops.
+   - Victory verification (`wouldWinBoard`, `checkWinner`, `checkMacroWinner`) evaluates cells directly without cloning.
+2. **Root-Level Alpha-Beta Pruning**:
+   - Move selection in `getBestMoves` and `evaluateMoveForAnalysis` passes running alpha and beta bounds across sibling moves at the root level, pruning inferior branches immediately.
+3. **Granular Node-Level Timeout Checking**:
+   - Rather than checking elapsed time only between full depth iterations, search functions inspect time limits inside the recursive `minimax` loop every 256 nodes (`(++nodeCount & 255) === 0 && performance.now() > searchDeadline`).
+   - This prevents main-thread stalls when searching wide branching states where `activeBoard === null`.
 
-To prevent redundant evaluation of identical game states reached through different move transpositions, [`botEngine.js`](src/utils/botEngine.js) implements an in-memory Transposition Table (TT):
-- **State Key Hashing**: Serializes the 81 cells, active player, and active board into a unique string:
-  ```
-  [81-cell string]|[currentPlayer]|[activeBoard]
-  ```
-- **Stored Entry Data**: Depth reached, score value, lookup flag (`EXACT`, `LOWERBOUND`, `UPPERBOUND`), and the recommended `bestMove`.
+### Zobrist Hashing & Transposition Table
+
+To prevent redundant evaluation of identical game states reached through different move orders, [`botEngine.js`](src/utils/botEngine.js) and [`botWorker.js`](src/utils/botWorker.js) maintain an in-memory Transposition Table (TT):
+- **Incremental 32-Bit Zobrist Hashing**:
+  - Replaces 90+ character string serialization with 32-bit integer bitwise XOR hashing initialized by a deterministic PRNG (`xorshift32`).
+  - Bit tables encode cell positions (`zobristCell[9][9][2]`), active board constraints (`zobristActive[10]`), and turn indicator (`zobristTurn`).
+  - State keys update in $O(1)$ time upon making and unmaking moves via bitwise XOR operations without string allocations.
+- **Persistent Cache Retention**:
+  - Transposition table entries persist across turns and iterative deepening passes rather than clearing on every function call.
+  - Memory bounds are maintained through size-capped pruning (`pruneTTIfNeeded`), resetting entries only when the table exceeds 200,000 states.
+- **Stored Entry Data**: Depth reached, score value, lookup flag (`EXACT`, `LOWERBOUND`, `UPPERBOUND`), and recommended `bestMove`.
 
 ### Heuristic Move Ordering
 
-Alpha-beta pruning efficiency relies heavily on inspecting promising moves first. Move candidates are pre-sorted prior to depth evaluation (`scoreMoveHeuristic`):
-1. **TT Best Move**: High priority (+1000 score) if matching the cached transposition table recommendation.
-2. **Local Board Win**: Priority (+500 score) if making the move claims a small board.
-3. **Block Opponent Win**: Priority (+400 score) if the move blocks an opponent's 3-in-a-row on that board.
-4. **Positional Weight**: Center cell ($4$) > Corner cells ($0, 2, 6, 8$) > Edge cells ($1, 3, 5, 7$).
+Alpha-beta pruning efficiency depends on evaluating promising moves first. Candidate moves are pre-sorted prior to depth exploration (`scoreMoveHeuristic`):
+1. **Transposition Table Best Move**: Highest priority (+10000 score) when matching the cached transposition table recommendation.
+2. **Immediate Local Win**: High priority (+500 score) if placing the piece completes a 3-in-a-row on that board.
+3. **Block Opponent Win**: Defensive priority (+400 score) if placing the piece blocks an immediate opponent 3-in-a-row on that board.
+4. **Free-Move Penalty**: Heavy penalty (-350 score) if a move sends the opponent to an already-resolved board (`wonBoards[ci] !== ''` or full board), preventing the engine from voluntarily conceding a free move across the entire grid.
+5. **Positional Weight**: Center cell ($4$) > Corner cells ($0, 2, 6, 8$) > Edge cells ($1, 3, 5, 7$).
 
-### Evaluation Function
+### Position Evaluation & Normalization
 
-The position evaluator [`evaluator.js`](src/utils/evaluator.js) scores states from **X's perspective** (range $[-99, +99]$ for ongoing games, $\pm 100 \pm \text{depth}$ for terminal wins/losses):
+The position evaluator [`evaluator.js`](src/utils/evaluator.js) scores states from **X's perspective** (range $[-99, +99]$ for ongoing games, $\pm(100 + \text{depth})$ for terminal wins/losses):
 
-$$\text{Total Score} = S_{\text{macro}} + S_{\text{boards}} + S_{\text{cells}} + S_{\text{active}}$$
+$$\text{Total Score} = S_{\text{macro}} + S_{\text{boards}} + S_{\text{active}}$$
 
-1. **Macro-Board Pattern Score ($S_{\text{macro}}$)**:
-   Scores partial 3-in-a-row threats on the meta-board of won boards (weighted $\times 3$).
-2. **Small Board Positional Control ($S_{\text{boards}}$)**:
-   Points awarded for won small boards based on their strategic location on the macro-board ($10 \times \text{weight}$), plus internal 2-in-a-row threats ($0.3 \times \text{threat}$).
-3. **Live Cell Occupation ($S_{\text{cells}}$)**:
-   Subtle positional bonuses ($0.05 \times \text{weight}$) for occupying central and corner cells inside active small boards.
-4. **Active Board Strategic Advantage ($S_{\text{active}}$)**:
-   Grants a $+15$ point advantage when receiving a free move (`activeBoard === null`), or evaluates the tactical advantage of sending the opponent to a specific board.
+1. **Precomputed Local Board Control**:
+   - Each small board is scored via `scoreSmallBoard` and normalized into a `localControl` vector (`Float64Array(9)`) in $[-1, 1]$ (+1 = won by X, -1 = won by O, 0 = tied, $[-0.85, 0.85]$ = live advantage).
+   - Accounts for internal 2-in-a-row threats and double-threat fork bonuses (+12 / -12).
+2. **Non-Blind Macro-Line Synergy ($S_{\text{macro}}$)**:
+   - Evaluates win patterns across the macro-board by combining captured board status with uncaptured board potential (`lineStrength = localControl[a] + localControl[b] + localControl[c]`).
+   - Differentiates uncaptured boards nearing completion from unthreatened boards, preventing blind evaluations of incomplete lines.
+   - Awards macro fork bonuses (+25 / -25) when two or more macro-line threats exist simultaneously.
+3. **Active Board & Tempo Control ($S_{\text{active}}$)**:
+   - Receiving a free move (`activeBoard === null`) awards a tactical bonus of +22 points.
+   - Constrained target boards evaluate destination positional weight scaled by the target board's local control.
+4. **Sigmoid Score Normalization**:
+   - Replaces linear normalization with a logistic sigmoid mapping for non-terminal states:
+     $$P(\text{score}) = \frac{1}{1 + e^{-0.035 \cdot \text{score}}}$$
+   - Prevents early evaluation bar saturation in the midgame when multiple small boards are claimed, preserving visual sensitivity while snapping terminal wins/losses to 100% and 0%.
 
-### Multithreaded Web Worker Execution & Real-time Evaluation
+### Multithreaded Web Worker Execution & Real-Time Evaluation
 
-To keep the UI smooth at 60 FPS during deep Minimax computations and streaming position analysis:
-- **Dedicated Bot Worker**: [`useBot.js`](src/hooks/useBot.js) manages a Web Worker (`botWorker.js`) for AI turn calculations off the main thread.
-- **Zero-Latency Static Baseline**: When `displayedState` changes (e.g. playing a move or navigating history), [`GameContainer.jsx`](src/components/GameContainer.jsx) synchronously calculates a fast static evaluation score via `evaluatePosition()`. This updates [`EvalBar.jsx`](src/components/EvalBar.jsx) instantly with $0\text{ms}$ lag.
-- **Worker Cancellation & Lifecycle**: To prevent event loop queue congestion during rapid move history scrubbing, [`GameContainer.jsx`](src/components/GameContainer.jsx) instantiates a fresh worker per state change and invokes `worker.terminate()` on cleanup. This immediately aborts inflight $4.5\text{s}$ search loops from previous states, eliminating queue backlog delays.
-- **Streaming Live Evaluation Bar**: `botWorker.js` continuously executes iterative deepening ($1 \to 12$) starting at depth 1 (`MIN_DISPLAY_DEPTH = 1`) and streams live evaluation updates (`EVAL_UPDATE`) to [`EvalBar.jsx`](src/components/EvalBar.jsx).
-- **Instant Terminal Win Detection**: If an exact terminal win/loss ($\ge 100$) is detected at any search depth, an `EVAL_UPDATE` is posted immediately before terminating search early.
-- **Dynamic Score Placement**: Numerical scores in [`EvalBar.jsx`](src/components/EvalBar.jsx) dynamically anchor to the leading player's indicator (top for $X$, bottom for $O$, center for equal) to eliminate visual ambiguity.
+To keep the UI responsive during Minimax calculations and streaming analysis:
+- **Dedicated Bot Worker**: [`useBot.js`](src/hooks/useBot.js) communicates with `botWorker.js` for asynchronous search.
+- **Zero-Latency Static Baseline**: When `displayedState` changes, [`GameContainer.jsx`](src/components/GameContainer.jsx) synchronously computes a baseline evaluation via `evaluatePosition()`, updating [`EvalBar.jsx`](src/components/EvalBar.jsx) with zero frame lag.
+- **Non-Blocking Streaming Search**: `botWorker.js` conducts iterative deepening up to depth 12 with a 2500ms time cap, yielding between plies via `setTimeout(() => stepDepth(depth + 1), 0)` to allow new incoming commands to process immediately.
+- **Job Cancellation**: Each evaluation run is tracked via an incrementing job ID (`currentEvalJobId`). Incoming moves or navigation events invalidate earlier jobs without requiring worker termination.
+- **Horizon Score Stabilization**: Non-terminal scores across iterative depths are stabilized using exponential smoothing ($0.7 \times \text{raw} + 0.3 \times \text{prev}$) to mitigate odd/even ply evaluation oscillation.
+- **Terminal Win Snapping**: Terminal game states post immediate evaluation updates at depth 0 and exit search early.
+- **Dynamic Score Placement**: Numerical scores in [`EvalBar.jsx`](src/components/EvalBar.jsx) dynamically anchor to the leading player's indicator (top for $X$, bottom for $O$, center for equal) and snap to "WIN" for forced terminal outcomes.
 
-### Blunder Analysis & Move Classification
+### Blunder Analysis & Win Probability Loss
 
-When a human player makes a move, [`blunderAnalyzer.js`](src/utils/blunderAnalyzer.js) compares the played move against engine-evaluated optimal moves:
-- **$\Delta \text{Eval}$ Calculation**: Difference between top engine move score and played move score.
-- **Classification Categories**:
-  - **BEST**: Played move matches the engine's optimal move choices ($\Delta \text{Eval} \le 0.5$).
-  - **GOOD**: Minor loss in position ($\Delta \text{Eval} < 4$).
-  - **INACCURACY**: Sub-optimal move ($4 \le \Delta \text{Eval} < 11$).
-  - **MISTAKE**: Significant loss ($11 \le \Delta \text{Eval} < 25$).
-  - **BLUNDER**: Major tactical error ($\Delta \text{Eval} \ge 25$ or dropping evaluation to lose position).
+When a player makes a move, [`blunderAnalyzer.js`](src/utils/blunderAnalyzer.js) evaluates the decision against engine recommendations:
+- **Targeted Root Search**: `evaluateMoveForAnalysis` runs time-bounded iterative deepening (depth up to 4, 35ms budget) with tightened alpha/beta bounds, ensuring the played move is scored without freezing the main thread.
+- **Win Probability Conversion**: Player-relative scores are mapped to win probabilities in $[0, 100]\%$ using the sigmoid normalizer.
+- **Classification Criteria**:
+  - **BEST**: Played move matches the engine top choice or evaluation loss $\Delta \text{Eval} \le 1$.
+  - **GOOD**: Minor positional shift without significant win probability loss.
+  - **INACCURACY**: $\Delta \text{WinProb} \ge 4\%$ or $\Delta \text{Eval} \ge 5$.
+  - **MISTAKE**: $\Delta \text{WinProb} \ge 9\%$ or $\Delta \text{Eval} \ge 12$.
+  - **BLUNDER**: Missed forced win, allowed forced loss, $\Delta \text{WinProb} \ge 18\%$, or $\Delta \text{Eval} \ge 26$ from a non-losing position.
 
 ---
 
