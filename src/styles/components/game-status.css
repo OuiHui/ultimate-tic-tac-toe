@@ -1,293 +1,178 @@
-/* Game Status Styles */
+/* Game Status Readout */
 
-.current-player {
-  font-size: 1.4rem;
-  font-weight: 900;
-  margin-bottom: 0.8rem;
-  font-family: 'Orbitron', monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #fff;
-  text-shadow: 
-    0 0 8px rgba(255, 255, 255, 0.2),
-    0 0 15px rgba(0, 200, 255, 0.15);
-  background: rgba(10, 10, 25, 0.8);
-  padding: 12px 20px;
-  border-radius: 15px;
-  border: 2px solid rgba(0, 200, 255, 0.2);
-  backdrop-filter: blur(10px);
-  display: inline-block;
+.game-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 220px;
+  padding: 10px 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  min-width: 0;
   position: relative;
-  animation: currentPlayerGlow 1s ease-in-out infinite alternate;
-  transition: all 0.3s ease;
+  transition: border-color 200ms var(--ease-smooth), background-color 200ms var(--ease-smooth);
 }
 
-.current-player.x-player {
-  border-color: rgba(255, 50, 80, 0.4);
-  background: rgba(25, 5, 10, 0.8);
-  text-shadow: 
-    0 0 8px rgba(255, 255, 255, 0.2),
-    0 0 15px rgba(255, 50, 80, 0.2);
-  animation: currentPlayerGlowRed 3s ease-in-out infinite alternate;
+.status-indicator-bar {
+  width: 3px;
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--text-muted);
+  flex-shrink: 0;
+  transition: background-color 200ms var(--ease-smooth), box-shadow 200ms var(--ease-smooth);
 }
 
-.current-player.x-player .current-player-label {
-  color: #ff3250;
-  text-shadow: 0 0 8px rgba(255, 50, 80, 0.4);
+.game-status.is-x {
+  border-color: rgba(255, 42, 95, 0.25);
+}
+.game-status.is-x .status-indicator-bar {
+  background: var(--x-color);
+  box-shadow: 0 0 10px rgba(255, 42, 95, 0.65);
 }
 
-.current-player.o-player {
-  border-color: rgba(0, 200, 255, 0.4);
-  background: rgba(5, 15, 25, 0.8);
-
-  animation: currentPlayerGlowBlue 3s ease-in-out infinite alternate;
+.game-status.is-o {
+  border-color: rgba(0, 212, 255, 0.25);
+}
+.game-status.is-o .status-indicator-bar {
+  background: var(--o-color);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.65);
 }
 
-.current-player.o-player .current-player-label {
-  color: #00c8ff;
-  text-shadow: 0 0 8px rgba(0, 200, 255, 0.4);
+.game-status.is-x-win {
+  border-color: var(--x-border);
+  background: rgba(255, 42, 95, 0.08);
+}
+.game-status.is-x-win .status-indicator-bar {
+  background: var(--x-color);
+  box-shadow: 0 0 12px var(--x-color);
 }
 
-.current-player-label {
-  color: #fff;
-  transition: all 0.3s ease;
+.game-status.is-o-win {
+  border-color: var(--o-border);
+  background: rgba(0, 212, 255, 0.08);
+}
+.game-status.is-o-win .status-indicator-bar {
+  background: var(--o-color);
+  box-shadow: 0 0 12px var(--o-color);
 }
 
-.current-player::before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  right: -2px;
-  bottom: -2px;
-  background: linear-gradient(45deg, 
-    rgba(0, 200, 255, 0.15), 
-    rgba(255, 50, 80, 0.1), 
-    rgba(0, 200, 255, 0.15));
-  border-radius: 18px;
-  z-index: -1;
-  filter: blur(5px);
-  opacity: 0.5;
-  animation: currentPlayerHalo 4s ease-in-out infinite;
-  transition: all 0.3s ease;
+.game-status.is-history {
+  border-color: var(--violet-border);
+  background: rgba(167, 139, 250, 0.07);
+}
+.game-status.is-history .status-indicator-bar {
+  background: var(--violet);
+  box-shadow: 0 0 10px rgba(167, 139, 250, 0.55);
 }
 
-.current-player.x-player::before {
-  background: linear-gradient(45deg, 
-    rgba(255, 50, 80, 0.2), 
-    rgba(255, 50, 80, 0.1), 
-    rgba(255, 50, 80, 0.2));
+.status-text-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
 }
 
-.current-player.o-player::before {
-  background: linear-gradient(45deg, 
-    rgba(0, 200, 255, 0.2), 
-    rgba(0, 200, 255, 0.1), 
-    rgba(0, 200, 255, 0.2));
+.status-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-main {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.game-status.is-x-win .status-main { color: var(--x-bright); }
+.game-status.is-o-win .status-main { color: var(--o-bright); }
+.game-status.is-history .status-main { color: var(--violet); }
+
+.status-mark-pill {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.status-mark-pill.is-x {
+  color: var(--x-bright);
+  background: var(--x-dim);
+  border: 1px solid rgba(255, 42, 95, 0.4);
+}
+
+.status-mark-pill.is-o {
+  color: var(--o-bright);
+  background: var(--o-dim);
+  border: 1px solid rgba(0, 212, 255, 0.4);
 }
 
 .game-instruction {
-  color: #666;
-  font-style: italic;
-  font-family: 'Orbitron', monospace;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  transition: all 0.3s ease;
-}
-
-.game-instruction.x-theme {
-  color: #ff3250;
-  text-shadow: 
-    0 0 6px rgba(255, 50, 80, 0.4);
-}
-
-.game-instruction.o-theme {
-  color: #00c8ff;
-  text-shadow: 
-    0 0 6px rgba(0, 200, 255, 0.4);
-}
-
-/* Winner Status Styles */
-.current-player.winner {
-  font-size: 1.8rem;
-  padding: 16px 24px;
-  border-width: 3px;
-  animation: winnerStatusGlow 2s ease-in-out infinite alternate;
-  transform: scale(1.03);
-}
-
-.current-player.winner .current-player-label {
-  color: #fff;
-  text-shadow: none;
-}
-
-.current-player.winner::before {
-  animation: none;
-  opacity: 0.7;
-}
-
-.current-player.winner.x-winner {
-  border-color: rgba(255, 50, 80, 0.8);
-  background: rgba(40, 5, 10, 0.95);
-  box-shadow: 
-    0 0 20px rgba(255, 50, 80, 0.4),
-    0 0 40px rgba(255, 50, 80, 0.25),
-    inset 0 0 20px rgba(255, 50, 80, 0.1);
-}
-
-.current-player.winner.o-winner {
-  border-color: rgba(0, 200, 255, 0.8);
-  background: rgba(5, 20, 40, 0.95);
-  box-shadow: 
-    0 0 20px rgba(0, 200, 255, 0.4),
-    0 0 40px rgba(0, 200, 255, 0.25),
-    inset 0 0 20px rgba(0, 200, 255, 0.1);
-}
-
-.current-player.winner.tie-winner {
-  border-color: rgba(150, 150, 150, 0.6);
-  background: rgba(20, 20, 20, 0.95);
-  box-shadow: 
-    0 0 15px rgba(150, 150, 150, 0.3),
-    0 0 30px rgba(150, 150, 150, 0.2),
-    inset 0 0 15px rgba(150, 150, 150, 0.08);
-}
-
-@keyframes currentPlayerGlow {
-  0%, 100% { 
-    border-color: rgba(0, 200, 255, 0.2);
-    box-shadow: 
-      0 0 10px rgba(0, 200, 255, 0.25),
-      inset 0 0 10px rgba(0, 200, 255, 0.05);
-  }
-  50% { 
-    border-color: rgba(0, 200, 255, 0.4);
-    box-shadow: 
-      0 0 15px rgba(0, 200, 255, 0.4),
-      inset 0 0 15px rgba(0, 200, 255, 0.1);
-  }
-}
-
-@keyframes currentPlayerGlowRed {
-  0%, 100% { 
-    border-color: rgba(255, 50, 80, 0.4);
-    box-shadow: 
-      0 0 10px rgba(255, 50, 80, 0.25),
-      inset 0 0 10px rgba(255, 50, 80, 0.05);
-  }
-  50% { 
-    border-color: rgba(255, 50, 80, 0.6);
-    box-shadow: 
-      0 0 15px rgba(255, 50, 80, 0.4),
-      inset 0 0 15px rgba(255, 50, 80, 0.1);
-  }
-}
-
-@keyframes currentPlayerGlowBlue {
-  0%, 100% { 
-    border-color: rgba(0, 200, 255, 0.4);
-    box-shadow: 
-      0 0 10px rgba(0, 200, 255, 0.25),
-      inset 0 0 10px rgba(0, 200, 255, 0.05);
-  }
-  50% { 
-    border-color: rgba(0, 200, 255, 0.6);
-    box-shadow: 
-      0 0 15px rgba(0, 200, 255, 0.4),
-      inset 0 0 15px rgba(0, 200, 255, 0.1);
-  }
-}
-
-@keyframes currentPlayerHalo {
-  0%, 100% { opacity: 0.4; filter: blur(5px); }
-  50% { opacity: 0.7; filter: blur(8px); }
-}
-
-@keyframes winnerStatusGlow {
-  0% { 
-    filter: brightness(1) saturate(1);
-    text-shadow: 0 0 8px currentColor;
-  }
-  100% { 
-    filter: brightness(1.1) saturate(1.2);
-    text-shadow: 0 0 12px currentColor, 0 0 18px currentColor;
-  }
-}
-
-/* History Mode Status Styles */
-.status-flex-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.current-player.history-mode {
-  border-color: rgba(168, 85, 247, 0.4);
-  background: rgba(25, 12, 38, 0.85);
-  box-shadow: 
-    0 0 12px rgba(168, 85, 247, 0.25),
-    inset 0 0 8px rgba(168, 85, 247, 0.1);
-  animation: historyGlow 3s ease-in-out infinite alternate;
-}
-
-.current-player.history-mode .current-player-label {
-  color: #c084fc;
-  text-shadow: 0 0 8px rgba(192, 132, 252, 0.5);
-  font-size: 1.15rem;
-  letter-spacing: 0.08em;
-}
-
-.current-player.history-mode::before {
-  background: linear-gradient(45deg, 
-    rgba(168, 85, 247, 0.2), 
-    rgba(192, 132, 252, 0.1), 
-    rgba(168, 85, 247, 0.2));
-}
-
-.return-live-btn {
-  font-family: 'Orbitron', monospace;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 20px;
-  padding: 5px 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
   white-space: nowrap;
-  box-shadow: 0 0 8px rgba(139, 92, 246, 0.35);
-  margin-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.game-status.is-x .game-instruction { color: rgba(255, 160, 184, 0.85); }
+.game-status.is-o .game-instruction { color: rgba(138, 232, 255, 0.85); }
+.game-status.is-history .game-instruction { color: rgba(196, 181, 253, 0.85); }
+
+/* Bot thinking dots inline inside status */
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.thinking-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: blinkDot 1.2s ease-in-out infinite;
+}
+
+.game-status.is-x .thinking-dots span { color: var(--x-color); }
+.game-status.is-o .thinking-dots span { color: var(--o-color); }
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* Return to live button */
+.return-live-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  background: var(--violet-dim);
+  border: 1px solid var(--violet-border);
+  border-radius: var(--radius-xs);
+  color: #e9ddff;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms, border-color 140ms, color 140ms;
 }
 
 .return-live-btn:hover {
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
-  transform: translateY(-1px);
-  box-shadow: 0 0 12px rgba(167, 139, 250, 0.5);
+  background: rgba(167, 139, 250, 0.24);
+  border-color: var(--violet);
+  color: #fff;
 }
-
-.return-live-btn:active {
-  transform: translateY(0);
-}
-
-.game-instruction.history-theme {
-  color: rgba(216, 180, 254, 0.85);
-  text-shadow: 0 0 6px rgba(192, 132, 252, 0.3);
-  font-size: 0.8rem;
-  margin-top: 4px;
-}
-
-@keyframes historyGlow {
-  0%, 100% {
-    border-color: rgba(168, 85, 247, 0.35);
-    box-shadow: 0 0 8px rgba(168, 85, 247, 0.2);
-  }
-  50% {
-    border-color: rgba(192, 132, 252, 0.65);
-    box-shadow: 0 0 14px rgba(192, 132, 252, 0.4);
-  }
-}
-

@@ -1,181 +1,134 @@
-/* Small Board Styles */
+/* Small Board — Sub-Grid Sector */
 
 .small-board {
-  background: rgba(10, 10, 25, 0.95);
-  border-radius: 12px;
-  padding: 8px;
   position: relative;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 
-    inset 0 0 20px rgba(0, 0, 0, 0.7),
-    0 4px 15px rgba(0, 0, 0, 0.5),
-    0 0 15px rgba(0, 200, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  padding: 5px;
+  border-radius: var(--radius-sm);
+  background: rgba(13, 19, 30, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  min-width: 0;
+  min-height: 0;
+  transition:
+    border-color 180ms var(--ease-snappy),
+    background-color 180ms var(--ease-snappy),
+    box-shadow 180ms var(--ease-snappy),
+    opacity 180ms var(--ease-snappy);
 }
 
+/* Subtle etched sector index (1..9) on inactive/active boards */
+.small-board::after {
+  content: attr(data-board);
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 600;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  z-index: 2;
+  transition: color 180ms var(--ease-snappy);
+}
+
+/* Inactive boards subtly recede so playable sectors pop instantly */
+.small-board:not(.active):not(.won) {
+  opacity: 0.62;
+}
+
+/* Active playable sector */
 .small-board.active {
-  background: rgba(0, 200, 255, 0.04);
-  box-shadow: 
-    0 0 0 2px #00c8ff,
-    0 0 15px rgba(0, 200, 255, 0.35),
-    inset 0 0 15px rgba(0, 200, 255, 0.08),
-    0 4px 12px rgba(0, 0, 0, 0.6);
-  transform: scale(1.01);
-  animation: activeGlow 2.5s ease-in-out infinite alternate;
-  border: 2px solid rgba(0, 200, 255, 0.4);
-  transition: all 0.3s ease;
+  opacity: 1;
+  background: #0e1624;
 }
 
 .small-board.active-x {
-  background: rgba(255, 50, 80, 0.04);
-  box-shadow: 
-    0 0 0 2px #ff3250,
-    0 0 15px rgba(255, 50, 80, 0.35),
-    inset 0 0 15px rgba(255, 50, 80, 0.08),
-    0 4px 12px rgba(0, 0, 0, 0.6);
-  border-color: rgba(255, 50, 80, 0.4);
-  animation: activeGlowRed 2.5s ease-in-out infinite alternate;
+  border-color: rgba(255, 42, 95, 0.72);
+  background: linear-gradient(180deg, rgba(255, 42, 95, 0.07) 0%, rgba(14, 22, 36, 0.96) 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 42, 95, 0.28),
+    0 0 16px rgba(255, 42, 95, 0.2),
+    inset 0 0 14px rgba(255, 42, 95, 0.06);
+}
+.small-board.active-x::after {
+  color: rgba(255, 112, 150, 0.75);
 }
 
 .small-board.active-o {
-  background: rgba(0, 200, 255, 0.04);
-  box-shadow: 
-    0 0 0 2px #00c8ff,
-    0 0 15px rgba(0, 200, 255, 0.35),
-    inset 0 0 15px rgba(0, 200, 255, 0.08),
-    0 4px 12px rgba(0, 0, 0, 0.6);
-  border-color: rgba(0, 200, 255, 0.4);
-  animation: activeGlowBlue 2.5s ease-in-out infinite alternate;
+  border-color: rgba(0, 212, 255, 0.72);
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.07) 0%, rgba(14, 22, 36, 0.96) 100%);
+  box-shadow:
+    0 0 0 1px rgba(0, 212, 255, 0.28),
+    0 0 16px rgba(0, 212, 255, 0.2),
+    inset 0 0 14px rgba(0, 212, 255, 0.06);
+}
+.small-board.active-o::after {
+  color: rgba(126, 232, 255, 0.75);
 }
 
-.small-board.active::before,
-.small-board.active-x::before,
-.small-board.active-o::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: -4px;
-  right: -4px;
-  bottom: -4px;
-  background: linear-gradient(45deg, 
-    rgba(0, 200, 255, 0.15), 
-    rgba(0, 200, 255, 0.05), 
-    rgba(0, 200, 255, 0.15));
-  border-radius: 16px;
-  z-index: -1;
-  filter: blur(8px);
-  animation: activeBoardGlow 2s ease-in-out infinite alternate;
-  transition: all 0.6s ease;
-}
-
-.small-board.active-x::before {
-  background: linear-gradient(45deg, 
-    rgba(255, 50, 80, 0.2), 
-    rgba(255, 50, 80, 0.1), 
-    rgba(255, 50, 80, 0.2));
-}
-
-.small-board.active-o::before {
-  background: linear-gradient(45deg, 
-    rgba(0, 200, 255, 0.2), 
-    rgba(0, 200, 255, 0.1), 
-    rgba(0, 200, 255, 0.2));
-}
-
+/* Won sub-boards (fixed class match: x-winner / o-winner / tie-winner) */
 .small-board.won {
-  opacity: 0.85;
+  opacity: 1;
   pointer-events: none;
 }
 
-.small-board.won.x {
-  background: rgba(255, 50, 80, 0.08);
-  border-color: rgba(255, 50, 80, 0.5);
-  box-shadow: 
-    0 0 0 2px #ff3250,
-    0 0 15px rgba(255, 50, 80, 0.4),
-    inset 0 0 15px rgba(255, 50, 80, 0.1);
-  animation: boardWinRed 3s ease-in-out infinite;
+.small-board.won .board-grid {
+  opacity: 0.22;
 }
 
-.small-board.won.o {
-  background: rgba(0, 200, 255, 0.08);
-  border-color: rgba(0, 200, 255, 0.5);
-  box-shadow: 
-    0 0 0 2px #00c8ff,
-    0 0 15px rgba(0, 200, 255, 0.4),
-    inset 0 0 15px rgba(0, 200, 255, 0.1);
-  animation: boardWinBlue 3s ease-in-out infinite;
+.small-board.won::after {
+  color: rgba(255, 255, 255, 0.14);
 }
 
-.small-board.won.tie {
-  background: rgba(150, 150, 150, 0.05);
-  border-color: rgba(150, 150, 150, 0.4);
-  box-shadow: 
-    0 0 0 2px #888,
-    0 0 12px rgba(150, 150, 150, 0.25),
-    inset 0 0 12px rgba(150, 150, 150, 0.05);
-  animation: boardWinTie 3s ease-in-out infinite;
+.small-board.won.x-winner {
+  border-color: rgba(255, 42, 95, 0.52);
+  background: rgba(255, 42, 95, 0.08);
+  box-shadow: inset 0 0 24px rgba(255, 42, 95, 0.12);
+}
+
+.small-board.won.o-winner {
+  border-color: rgba(0, 212, 255, 0.52);
+  background: rgba(0, 212, 255, 0.08);
+  box-shadow: inset 0 0 24px rgba(0, 212, 255, 0.12);
+}
+
+.small-board.won.tie-winner {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .board-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: 3px;
+  flex: 1;
+  min-height: 0;
+  transition: opacity 220ms var(--ease-smooth);
 }
 
-@keyframes activeGlow {
-  0%, 100% { 
-    box-shadow: 
-      0 0 0 2px #00c8ff,
-      0 0 15px rgba(0, 200, 255, 0.35),
-      inset 0 0 15px rgba(0, 200, 255, 0.08),
-      0 4px 12px rgba(0, 0, 0, 0.6);
-  }
-  50% { 
-    box-shadow: 
-      0 0 0 3px #00c8ff,
-      0 0 25px rgba(0, 200, 255, 0.5),
-      inset 0 0 20px rgba(0, 200, 255, 0.12),
-      0 6px 16px rgba(0, 0, 0, 0.7);
-  }
+.board-tie-label {
+  font-family: var(--font-mono);
+  font-size: clamp(0.68rem, 1.5vw, 0.92rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--text-muted);
 }
 
-@keyframes activeGlowRed {
-  0%, 100% { 
-    box-shadow: 
-      0 0 0 2px #ff3250,
-      0 0 15px rgba(255, 50, 80, 0.35),
-      inset 0 0 15px rgba(255, 50, 80, 0.08),
-      0 4px 12px rgba(0, 0, 0, 0.6);
+@media (max-width: 520px) {
+  .small-board {
+    padding: 3px;
   }
-  50% { 
-    box-shadow: 
-      0 0 0 3px #ff3250,
-      0 0 25px rgba(255, 50, 80, 0.5),
-      inset 0 0 20px rgba(255, 50, 80, 0.12),
-      0 6px 16px rgba(0, 0, 0, 0.7);
+
+  .small-board::after {
+    font-size: 0.44rem;
+    top: 1px;
+    left: 2px;
+  }
+
+  .board-grid {
+    gap: 2px;
   }
 }
-
-@keyframes activeGlowBlue {
-  0%, 100% { 
-    box-shadow: 
-      0 0 0 2px #00c8ff,
-      0 0 15px rgba(0, 200, 255, 0.35),
-      inset 0 0 15px rgba(0, 200, 255, 0.08),
-      0 4px 12px rgba(0, 0, 0, 0.6);
-  }
-  50% { 
-    box-shadow: 
-      0 0 0 3px #00c8ff,
-      0 0 25px rgba(0, 200, 255, 0.5),
-      inset 0 0 20px rgba(0, 200, 255, 0.12),
-      0 6px 16px rgba(0, 0, 0, 0.7);
-  }
-}
-
-@keyframes activeBoardGlow {
-  0%, 100% { opacity: 0.2; }
-  50% { opacity: 0.5; }
-}
-

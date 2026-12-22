@@ -1,26 +1,136 @@
-/* Header Styles */
+/* Game Top Utility Bar */
 
-h1 {
-  font-family: 'Orbitron', monospace;
-  color: #fff;
-  margin-bottom: 1rem;
-  font-size: 3rem;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  text-shadow: 
-    0 0 6px rgba(255, 255, 255, 0.25),
-    0 0 10px rgba(0, 200, 255, 0.25);
+.game-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(10, 15, 24, 0.88);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   position: relative;
-  transition: all 0.3s ease;
+  overflow: hidden;
 }
 
-h1.x-glow {
-  color: #ff3250;
-  text-shadow: 0 0 8px rgba(255, 50, 80, 0.45);
+/* Subtle single hairline turn indicator along bottom edge */
+.game-topbar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.08);
+  transition: background-color 220ms var(--ease-smooth), box-shadow 220ms var(--ease-smooth);
 }
 
-h1.o-glow {
-  color: #00c8ff;
-  text-shadow: 0 0 8px rgba(0, 200, 255, 0.45);
+.game-topbar.x-glow::after {
+  background: linear-gradient(90deg, transparent 0%, var(--x-color) 50%, transparent 100%);
+  box-shadow: 0 0 10px rgba(255, 42, 95, 0.55);
+}
+
+.game-topbar.o-glow::after {
+  background: linear-gradient(90deg, transparent 0%, var(--o-color) 50%, transparent 100%);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.55);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.topbar-mark {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.topbar-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.game-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.topbar-mode-tag {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.topbar-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms, border-color 140ms, background-color 140ms;
+}
+
+.topbar-nav-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--surface-3);
+}
+
+.topbar-reset-btn:hover {
+  color: var(--o-bright);
+  border-color: rgba(0, 212, 255, 0.45);
+}
+
+@media (max-width: 560px) {
+  .game-topbar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .game-title {
+    font-size: 0.88rem;
+    letter-spacing: 0.06em;
+  }
+
+  .topbar-mode-tag {
+    display: none;
+  }
+
+  .topbar-nav-btn span {
+    display: none;
+  }
+
+  .topbar-nav-btn {
+    padding: 0 8px;
+  }
 }

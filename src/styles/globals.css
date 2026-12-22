@@ -1,74 +1,188 @@
-/* Global styles and CSS reset */
+/* Global Design Tokens & Base Styles */
 
-* {
+:root {
+  /* Fonts */
+  --font-display: 'Chakra Petch', 'Space Grotesk', system-ui, sans-serif;
+  --font-sans: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Surfaces (matte obsidian-slate hierarchy) */
+  --bg-canvas: #06090f;
+  --surface-1: #0a0f18;
+  --surface-2: #0f1623;
+  --surface-3: #151e2e;
+  --surface-hover: #1a2538;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  /* Text */
+  --text-primary: #eef2f8;
+  --text-secondary: #98a6bc;
+  --text-muted: #5d6c84;
+
+  /* Neon Signal Palette (restrained, high-contrast) */
+  --x-color: #ff2a5f;
+  --x-bright: #ff7096;
+  --x-dim: rgba(255, 42, 95, 0.12);
+  --x-border: rgba(255, 42, 95, 0.55);
+  --x-glow: 0 0 14px rgba(255, 42, 95, 0.42);
+  --x-glow-soft: 0 0 24px rgba(255, 42, 95, 0.18);
+
+  --o-color: #00d4ff;
+  --o-bright: #7ee8ff;
+  --o-dim: rgba(0, 212, 255, 0.11);
+  --o-border: rgba(0, 212, 255, 0.55);
+  --o-glow: 0 0 14px rgba(0, 212, 255, 0.42);
+  --o-glow-soft: 0 0 24px rgba(0, 212, 255, 0.18);
+
+  --mint: #10e89c;
+  --mint-dim: rgba(16, 232, 156, 0.12);
+  --mint-border: rgba(16, 232, 156, 0.4);
+
+  --amber: #f5b800;
+  --amber-dim: rgba(245, 184, 0, 0.12);
+  --amber-border: rgba(245, 184, 0, 0.42);
+
+  --violet: #a78bfa;
+  --violet-dim: rgba(167, 139, 250, 0.12);
+  --violet-border: rgba(167, 139, 250, 0.45);
+
+  /* Radii (crisp architectural corners) */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Timing */
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html {
+  color-scheme: dark;
+  background-color: var(--bg-canvas);
+}
+
 body {
-  font-family: 'Orbitron', 'Inter', 'Segoe UI', system-ui, sans-serif;
-  background: 
-    linear-gradient(90deg, rgba(0, 200, 255, 0.1) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(0, 200, 255, 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 50, 80, 0.05) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(255, 50, 80, 0.05) 1px, transparent 1px),
-    radial-gradient(ellipse at center, #0a0a0f 0%, #000000 70%), 
-    linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
-  background-size: 
-    100px 100px,
-    100px 100px,
-    50px 50px,
-    50px 50px,
-    100% 100%,
-    100% 100%;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
   min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: #fff;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
-  animation: gridPulse 8s ease-in-out infinite alternate;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--bg-canvas);
+  background-image:
+    /* Subtle static ambient corner blooms */
+    radial-gradient(650px circle at 12% 10%, rgba(255, 42, 95, 0.09), transparent 60%),
+    radial-gradient(700px circle at 88% 92%, rgba(0, 212, 255, 0.09), transparent 60%),
+    /* Fine architectural dot/grid texture */
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to right, rgba(0, 212, 255, 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 212, 255, 0.032) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    40px 40px,
+    40px 40px,
+    160px 160px,
+    160px 160px;
+  background-attachment: fixed;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--o-color);
+  outline-offset: 2px;
 }
 
 .App {
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px 32px;
+  transition: opacity 220ms var(--ease-smooth);
 }
 
-/* Screen transition */
-.App.fade-out { opacity: 0; transition: opacity 250ms ease; }
-.App.fade-in { opacity: 1; transition: opacity 250ms ease; }
+/* Screen transitions */
+.App.fade-out { opacity: 0; }
+.App.fade-in { opacity: 1; }
+
+@media (max-width: 640px) {
+  .App {
+    padding: 12px 12px 24px;
+    justify-content: flex-start;
+  }
+}
+
+/* Geometric SVG marks */
+.mark-svg {
+  display: block;
+  width: 62%;
+  height: 62%;
+  pointer-events: none;
+}
+
+.mark-x-svg {
+  color: var(--x-color);
+  filter: drop-shadow(0 0 6px rgba(255, 42, 95, 0.65));
+}
+
+.mark-o-svg {
+  color: var(--o-color);
+  filter: drop-shadow(0 0 6px rgba(0, 212, 255, 0.65));
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 212, 255, 0.35);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .App.fade-out, .App.fade-in { transition: none; }
+  .App { transition: none; }
 }
 
-body.perf-low .App.fade-out,
-body.perf-low .App.fade-in { transition: none; }
-
-@keyframes gridPulse {
-  0% { 
-    background-size: 
-      100px 100px,
-      100px 100px,
-      50px 50px,
-      50px 50px,
-      100% 100%,
-      100% 100%;
-  }
-  100% { 
-    background-size: 
-      120px 120px,
-      120px 120px,
-      60px 60px,
-      60px 60px,
-      100% 100%,
-      100% 100%;
-  }
-}
-
+body.perf-low .App { transition: none; }

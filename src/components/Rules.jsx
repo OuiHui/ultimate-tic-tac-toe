@@ -1,36 +1,39 @@
-function Rules({ gameState }) {
-  const getThemeClass = () => {
-    if (gameState?.gameOver) {
-      if (gameState.gameWinner === 'tie') {
-        return 'neutral-theme'
-      } else {
-        return `${gameState.gameWinner.toLowerCase()}-theme`
-      }
-    }
-    return `${gameState?.currentPlayer?.toLowerCase()}-theme`
-  }
+import { useState } from 'react'
+import { IconChevronDown } from './Icons'
 
-  const getGlowClass = () => {
-    if (gameState?.gameOver) {
-      if (gameState.gameWinner === 'tie') {
-        return 'neutral-glow'
-      } else {
-        return `${gameState.gameWinner.toLowerCase()}-glow`
-      }
-    }
-    return `${gameState?.currentPlayer?.toLowerCase()}-glow`
-  }
+const RULE_ITEMS = [
+  { num: '01', text: 'Get 3 in a row to claim a small grid.' },
+  { num: '02', text: 'Your cell sends the opponent to that matching board.' },
+  { num: '03', text: 'Sent to a claimed or full board? Play anywhere open.' },
+  { num: '04', text: 'Claim 3 small grids in a row to win the match.' },
+]
+
+function Rules() {
+  const [open, setOpen] = useState(true)
 
   return (
-    <div className={`rules ${getThemeClass()}`}>
-      <h3 className={`rules-title ${getGlowClass()}`}>How to Play:</h3>
-      <ul>
-        <li>Win small grids by getting 3 in a row within each section</li>
-        <li>Your move determines which grid your opponent plays in next</li>
-        <li>If target grid is won or full, play anywhere available</li>
-        <li>Win by getting 3 small grids in a row</li>
-      </ul>
-    </div>
+    <section className={`rules ${open ? 'is-open' : ''}`}>
+      <button
+        type="button"
+        className="rules-toggle"
+        onClick={() => setOpen(prev => !prev)}
+        aria-expanded={open}
+      >
+        <span className="rules-title">How to Play</span>
+        <IconChevronDown className={`rules-chevron ${open ? 'open' : ''}`} size={14} />
+      </button>
+
+      {open && (
+        <ol className="rules-grid">
+          {RULE_ITEMS.map(({ num, text }) => (
+            <li key={num} className="rule-item">
+              <span className="rule-num">{num}</span>
+              <span className="rule-text">{text}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   )
 }
 

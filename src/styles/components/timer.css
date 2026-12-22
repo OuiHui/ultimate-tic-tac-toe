@@ -1,215 +1,87 @@
-/* Timer Styles */
+/* Precision Digital Chess Clocks */
 
 .timers {
   display: flex;
-  justify-content: center;
-  gap: 2rem;
-  margin: 1rem 0;
+  align-items: stretch;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .timer {
-  background: rgba(10, 10, 20, 0.9);
-  padding: 1rem 1.5rem;
-  border-radius: 25px;
-  font-weight: bold;
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  color: #aaa;
-  font-family: 'Orbitron', monospace;
-  letter-spacing: 0.1em;
-  transition: all 0.4s ease;
-  position: relative;
-  backdrop-filter: blur(15px);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  min-width: 120px;
-  box-shadow: 
-    0 4px 15px rgba(0, 0, 0, 0.5),
-    inset 0 0 15px rgba(0, 0, 0, 0.3);
+  gap: 10px;
+  min-width: 102px;
+  padding: 8px 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  transition: border-color 180ms var(--ease-smooth), background-color 180ms var(--ease-smooth), box-shadow 180ms var(--ease-smooth);
 }
 
 .timer-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  opacity: 0.8;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
 }
 
 .timer-value {
-  font-size: 1.6rem;
-  font-weight: 900;
-  color: #fff;
-  text-shadow: 0 0 4px rgba(255, 255, 255, 0.2);
+  font-family: var(--font-mono);
+  font-size: 1.08rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  margin-left: auto;
 }
 
-.timer.x-player {
-  border-color: rgba(255, 50, 80, 0.25);
-  background: rgba(25, 5, 10, 0.9);
-  box-shadow: 
-    0 0 6px rgba(255, 50, 80, 0.1),
-    0 3px 10px rgba(0, 0, 0, 0.6),
-    inset 0 0 10px rgba(255, 50, 80, 0.04);
+.timer.player-x.is-active {
+  border-color: var(--x-border);
+  background: rgba(255, 42, 95, 0.07);
+  box-shadow: 0 0 14px rgba(255, 42, 95, 0.14);
+}
+.timer.player-x.is-active .timer-label {
+  color: var(--x-bright);
+  background: var(--x-dim);
+}
+.timer.player-x.is-active .timer-value {
+  color: var(--text-primary);
 }
 
-.timer.x-player .timer-label {
-  color: #ff3250;
-  text-shadow: none;
+.timer.player-o.is-active {
+  border-color: var(--o-border);
+  background: rgba(0, 212, 255, 0.07);
+  box-shadow: 0 0 14px rgba(0, 212, 255, 0.14);
+}
+.timer.player-o.is-active .timer-label {
+  color: var(--o-bright);
+  background: var(--o-dim);
+}
+.timer.player-o.is-active .timer-value {
+  color: var(--text-primary);
 }
 
-.timer.x-player .timer-value {
-  color: #ff3250;
-  text-shadow: none;
+.timer.is-low.is-active .timer-value {
+  color: var(--x-bright);
+  animation: pulseSoft 0.8s ease-in-out infinite;
 }
 
-.timer.o-player {
-  border-color: rgba(0, 200, 255, 0.4);
-  background: rgba(5, 15, 25, 0.9);
-  box-shadow: 
-    0 0 12px rgba(0, 200, 255, 0.2),
-    0 3px 10px rgba(0, 0, 0, 0.6),
-    inset 0 0 15px rgba(0, 200, 255, 0.08);
-}
-
-.timer.o-player .timer-label {
-  color: #00c8ff;
-  text-shadow: 0 0 4px rgba(0, 200, 255, 0.4);
-}
-
-.timer.o-player .timer-value {
-  color: #00c8ff;
-  text-shadow: 0 0 8px rgba(0, 200, 255, 0.5);
-}
-
-.timer.warning {
-  animation: timerWarning 1s ease-in-out infinite alternate;
-}
-
-.timer.critical {
-  animation: timerCritical 0.5s ease-in-out infinite alternate;
-}
-
-@keyframes timerWarning {
-  0% { opacity: 1; }
-  100% { opacity: 0.75; }
-}
-
-@keyframes timerCritical {
-  0% { 
-    opacity: 1;
-    transform: scale(1);
+@media (max-width: 520px) {
+  .timers {
+    width: 100%;
   }
-  100% { 
-    opacity: 0.85;
-    transform: scale(1.02);
+
+  .timer {
+    flex: 1;
+    justify-content: space-between;
   }
 }
-
-.timer.active {
-  animation: activePulse 1s ease-in-out infinite;
-  border-width: 2px;
-  transform: scale(1.02);
-}
-
-.timer.active.player-x {
-  border-color: rgba(255, 50, 80, 0.4);
-  background: rgba(40, 5, 10, 0.95);
-  box-shadow: 
-    0 0 10px rgba(255, 50, 80, 0.2),
-    0 4px 15px rgba(0, 0, 0, 0.7),
-    inset 0 0 15px rgba(255, 50, 80, 0.06);
-}
-
-.timer.active.player-x .timer-label {
-  color: #ff6080;
-  text-shadow: 0 0 3px rgba(255, 50, 80, 0.3);
-  animation: textGlowRed 1s ease-in-out infinite alternate;
-}
-
-.timer.active.player-x .timer-value {
-  color: #ff4060;
-  text-shadow: 0 0 5px rgba(255, 50, 80, 0.4);
-  animation: valueGlowRed 1s ease-in-out infinite alternate;
-}
-
-.timer.active.player-o {
-  border-color: rgba(0, 200, 255, 0.7);
-  background: rgba(5, 20, 35, 0.95);
-  box-shadow: 
-    0 0 20px rgba(0, 200, 255, 0.35),
-    0 4px 15px rgba(0, 0, 0, 0.7),
-    inset 0 0 20px rgba(0, 200, 255, 0.1);
-}
-
-.timer.active.player-o .timer-label {
-  color: #40d8ff;
-  text-shadow: 0 0 6px rgba(0, 200, 255, 0.6);
-  animation: textGlow 1s ease-in-out infinite alternate;
-}
-
-.timer.active.player-o .timer-value {
-  color: #20d0ff;
-  text-shadow: 0 0 10px rgba(0, 200, 255, 0.7);
-  animation: valueGlow 1s ease-in-out infinite alternate;
-}
-
-@keyframes activePulse {
-  0% { 
-    transform: scale(1.02);
-    filter: brightness(1);
-  }
-  50% {
-    transform: scale(1.03);
-    filter: brightness(1.03);
-  }
-  100% { 
-    transform: scale(1.02);
-    filter: brightness(1);
-  }
-}
-
-@keyframes textGlow {
-  0% { 
-    opacity: 0.95;
-    text-shadow: 0 0 4px currentColor;
-  }
-  100% { 
-    opacity: 1;
-    text-shadow: 0 0 6px currentColor, 0 0 8px currentColor;
-  }
-}
-
-@keyframes valueGlow {
-  0% { 
-    transform: scale(1);
-    text-shadow: 0 0 8px currentColor;
-  }
-  100% { 
-    transform: scale(1.005);
-    text-shadow: 0 0 6px currentColor, 0 0 10px currentColor;
-  }
-}
-
-@keyframes textGlowRed {
-  0% { 
-    opacity: 0.95;
-    text-shadow: 0 0 2px rgba(255, 50, 80, 0.3);
-  }
-  100% { 
-    opacity: 1;
-    text-shadow: 0 0 4px rgba(255, 50, 80, 0.5);
-  }
-}
-
-@keyframes valueGlowRed {
-  0% { 
-    transform: scale(1);
-    text-shadow: 0 0 4px rgba(255, 50, 80, 0.4);
-  }
-  100% { 
-    transform: scale(1.005);
-    text-shadow: 0 0 6px rgba(255, 50, 80, 0.6);
-  }
-}
-

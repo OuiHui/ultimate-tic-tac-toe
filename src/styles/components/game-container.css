@@ -1,314 +1,169 @@
-/* Game Container Styles */
+/* Game Screen Shell & Online Telemetry */
 
 .game-screen-wrapper {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
   justify-content: center;
-  gap: 20px;
+  gap: 24px;
   width: 100%;
-  max-width: 1200px;
-  margin: 1rem auto;
+  max-width: 1120px;
+  margin: 0 auto;
 }
 
-@media (max-width: 950px) {
-  .game-screen-wrapper {
-    flex-direction: column;
-    align-items: center;
-  }
-}
-
-.game-container {
-  background: rgba(5, 5, 15, 0.98);
-  border: 2px solid rgba(0, 200, 255, 0.35);
-  border-radius: 20px;
-  box-shadow: 
-    0 0 25px rgba(0, 200, 255, 0.15),
-    inset 0 0 20px rgba(0, 200, 255, 0.04),
-    0 12px 40px rgba(0, 0, 0, 0.9);
-  padding: 1.5rem;
-  text-align: center;
-  flex: 1;
-  max-width: 800px;
+.game-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 600px;
   width: 100%;
-  backdrop-filter: blur(25px);
-  position: relative;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.game-container.x-turn {
-  border-color: rgba(255, 50, 80, 0.5);
-  box-shadow: 
-    0 0 30px rgba(255, 50, 80, 0.25),
-    inset 0 0 20px rgba(255, 50, 80, 0.05),
-    0 12px 40px rgba(0, 0, 0, 0.9);
+/* Unified HUD row: Status + Optional Timers */
+.game-hud {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.game-container.o-turn {
-  border-color: rgba(0, 200, 255, 0.5);
-  box-shadow: 
-    0 0 30px rgba(0, 200, 255, 0.25),
-    inset 0 0 20px rgba(0, 200, 255, 0.05),
-    0 12px 40px rgba(0, 0, 0, 0.9);
-}
-
-.game-container.x-winner {
-  border-color: rgba(255, 50, 80, 0.8);
-  background: rgba(5, 5, 15, 0.98);
-  box-shadow: 
-    0 0 40px rgba(255, 50, 80, 0.4),
-    0 0 80px rgba(255, 50, 80, 0.2),
-    0 20px 50px rgba(0, 0, 0, 0.9);
-  animation: winnerPulse 3s ease-in-out infinite alternate;
-}
-
-.game-container.o-winner {
-  border-color: rgba(0, 200, 255, 0.8);
-  background: rgba(5, 5, 15, 0.98);
-  box-shadow: 
-    0 0 40px rgba(0, 200, 255, 0.4),
-    0 0 80px rgba(0, 200, 255, 0.2),
-    0 20px 50px rgba(0, 0, 0, 0.9);
-  animation: winnerPulse 3s ease-in-out infinite alternate;
-}
-
-.game-container.tie-winner {
-  border-color: rgba(150, 150, 150, 0.6);
-  background: rgba(5, 5, 15, 0.98);
-  box-shadow: 
-    0 0 30px rgba(150, 150, 150, 0.3),
-    0 0 60px rgba(150, 150, 150, 0.15),
-    0 20px 50px rgba(0, 0, 0, 0.9);
-  animation: tieWinnerPulse 4s ease-in-out infinite alternate;
-}
-
-.game-container::before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  right: -2px;
-  bottom: -2px;
-  border-radius: 20px;
-  z-index: -1;
-  animation: borderGlow 4s ease-in-out infinite alternate;
-  transition: all 0.3s ease;
-}
-
-.game-container::after {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: -4px;
-  right: -4px;
-  bottom: -4px;
-  border-radius: 25px;
-  z-index: -2;
-  filter: blur(8px);
-  animation: borderGlow 4s ease-in-out infinite alternate reverse;
-  transition: all 0.3s ease;
-}
-
-.game-container.x-winner::before {
-  animation: winnerBorderGlow 2s ease-in-out infinite alternate;
-}
-
-.game-container.x-winner::after {
-  animation: winnerBorderGlow 2s ease-in-out infinite alternate reverse;
-}
-
-.game-container.o-winner::before {
-  animation: winnerBorderGlow 2s ease-in-out infinite alternate;
-}
-
-.game-container.o-winner::after {
-  animation: winnerBorderGlow 2s ease-in-out infinite alternate reverse;
-}
-
-.game-container.tie-winner::before {
-  animation: tieBorderGlow 3s ease-in-out infinite alternate;
-}
-
-.game-container.tie-winner::after {
-  animation: tieBorderGlow 3s ease-in-out infinite alternate reverse;
-}
-
-@keyframes borderGlow {
-  0% { opacity: 0.4; }
-  100% { opacity: 0.7; }
-}
-
-@keyframes winnerPulse {
-  0% { 
-    transform: scale(1);
-    filter: brightness(1) saturate(1);
-  }
-  50% {
-    transform: scale(1.01);
-    filter: brightness(1.08) saturate(1.15);
-  }
-  100% { 
-    transform: scale(1);
-    filter: brightness(1) saturate(1);
-  }
-}
-
-@keyframes tieWinnerPulse {
-  0% { 
-    transform: scale(1);
-    filter: brightness(1) saturate(0.8);
-  }
-  50% {
-    transform: scale(1.005);
-    filter: brightness(1.05) saturate(1);
-  }
-  100% { 
-    transform: scale(1);
-    filter: brightness(1) saturate(0.8);
-  }
-}
-
-@keyframes winnerBorderGlow {
-  0% { 
-    opacity: 0.6;
-    filter: blur(8px);
-  }
-  100% { 
-    opacity: 0.8;
-    filter: blur(12px);
-  }
-}
-
-@keyframes tieBorderGlow {
-  0% { 
-    opacity: 0.4;
-    filter: blur(6px);
-  }
-  100% { 
-    opacity: 0.7;
-    filter: blur(10px);
-  }
-}
-
-/* Online Room Banner */
+/* Online Room Telemetry Strip */
 .online-room-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  background: rgba(10, 15, 30, 0.75);
-  border: 1.5px solid rgba(0, 200, 255, 0.35);
-  border-radius: 14px;
-  padding: 10px 18px;
-  margin: 0 auto 1.2rem auto;
-  max-width: 650px;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4), inset 0 0 10px rgba(0, 200, 255, 0.05);
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
 }
 
 .room-code-section {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-family: 'Orbitron', monospace;
+  gap: 8px;
 }
 
 .room-code-label {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.7);
-  letter-spacing: 0.1em;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .room-code-value {
-  font-size: 1.25rem;
-  font-weight: 900;
-  color: #00c8ff;
-  letter-spacing: 0.15em;
-  background: rgba(0, 200, 255, 0.1);
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px dashed rgba(0, 200, 255, 0.5);
-  text-shadow: 0 0 8px rgba(0, 200, 255, 0.5);
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--o-bright);
+  background: var(--o-dim);
+  border: 1px dashed rgba(0, 212, 255, 0.45);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
   user-select: all;
 }
 
 .copy-code-btn {
-  background: rgba(0, 200, 255, 0.15);
-  color: #00c8ff;
-  border: 1px solid rgba(0, 200, 255, 0.4);
-  border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  font-family: 'Orbitron', monospace;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  white-space: nowrap;
+  transition: color 140ms, border-color 140ms, background-color 140ms;
 }
 
 .copy-code-btn:hover {
-  background: rgba(0, 200, 255, 0.3);
-  box-shadow: 0 0 12px rgba(0, 200, 255, 0.4);
-  transform: translateY(-1px);
+  color: var(--o-bright);
+  border-color: var(--o-border);
+  background: var(--o-dim);
 }
 
 .copy-code-btn.copied {
-  background: rgba(46, 204, 113, 0.25);
-  color: #2ecc71;
-  border-color: rgba(46, 204, 113, 0.6);
-  box-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+  color: var(--mint);
+  border-color: var(--mint-border);
+  background: var(--mint-dim);
 }
 
 .room-status-section {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  font-family: 'Orbitron', monospace;
+  gap: 7px;
+  min-width: 0;
 }
 
 .status-dot {
-  width: 10px;
-  height: 10px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  display: inline-block;
   flex-shrink: 0;
 }
 
 .status-dot.waiting {
-  background: #f1c40f;
-  box-shadow: 0 0 6px rgba(241, 196, 15, 0.4);
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(245, 184, 0, 0.6);
+  animation: pulseSoft 1.8s ease-in-out infinite;
 }
 
 .status-dot.connected {
-  background: #2ecc71;
-  box-shadow: 0 0 6px rgba(46, 204, 113, 0.4);
+  background: var(--mint);
+  box-shadow: 0 0 8px rgba(16, 232, 156, 0.55);
 }
 
 .status-dot.left {
-  background: #ff3250;
-  box-shadow: 0 0 6px rgba(255, 50, 80, 0.4);
+  background: var(--x-color);
+  box-shadow: 0 0 8px rgba(255, 42, 95, 0.6);
 }
 
 .status-text {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .opponent-left-banner {
-  background: rgba(255, 50, 80, 0.08);
-  border: 1px solid rgba(255, 50, 80, 0.35);
-  color: #ff3250;
-  font-family: 'Orbitron', monospace;
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 10px 18px;
-  border-radius: 10px;
-  margin: 0 auto 1rem auto;
-  max-width: 650px;
-  text-align: center;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--x-dim);
+  border: 1px solid rgba(255, 42, 95, 0.4);
+  color: var(--x-bright);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
 }
 
+@media (max-width: 960px) {
+  .game-screen-wrapper {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .game-stage {
+    max-width: 580px;
+  }
+}

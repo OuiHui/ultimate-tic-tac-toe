@@ -1,121 +1,60 @@
-/* Shared Animations and Keyframes */
+/* Shared Animations & Performance Overrides */
 
-@keyframes boardWinRed {
+@keyframes boardSettle {
   0% {
-    box-shadow: 
-      0 0 0 4px #ff3250,
-      0 0 20px rgba(255, 50, 80, 0.4),
-      0 0 40px rgba(255, 50, 80, 0.2),
-      inset 0 0 20px rgba(255, 50, 80, 0.1),
-      0 10px 25px rgba(0, 0, 0, 0.8);
-    background: rgba(255, 50, 80, 0.08);
-  }
-  25% {
-    box-shadow: 
-      0 0 0 5px #ff3250,
-      0 0 25px rgba(255, 50, 80, 0.5),
-      0 0 50px rgba(255, 50, 80, 0.3),
-      inset 0 0 25px rgba(255, 50, 80, 0.15),
-      0 12px 30px rgba(0, 0, 0, 0.8);
-    background: rgba(255, 50, 80, 0.12);
-  }
-  50% {
-    box-shadow: 
-      0 0 0 6px #ff3250,
-      0 0 30px rgba(255, 50, 80, 0.6),
-      0 0 60px rgba(255, 50, 80, 0.4),
-      inset 0 0 30px rgba(255, 50, 80, 0.2),
-      0 15px 35px rgba(0, 0, 0, 0.8);
-    background: rgba(255, 50, 80, 0.16);
-  }
-  75% {
-    box-shadow: 
-      0 0 0 5px #ff3250,
-      0 0 25px rgba(255, 50, 80, 0.5),
-      0 0 50px rgba(255, 50, 80, 0.3),
-      inset 0 0 25px rgba(255, 50, 80, 0.15),
-      0 12px 30px rgba(0, 0, 0, 0.8);
-    background: rgba(255, 50, 80, 0.12);
+    opacity: 0;
+    transform: scale(0.84);
   }
   100% {
-    box-shadow: 
-      0 0 0 4px #ff3250,
-      0 0 20px rgba(255, 50, 80, 0.4),
-      0 0 40px rgba(255, 50, 80, 0.2),
-      inset 0 0 20px rgba(255, 50, 80, 0.1),
-      0 10px 25px rgba(0, 0, 0, 0.8);
-    background: rgba(255, 50, 80, 0.08);
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
-@keyframes boardWinBlue {
+@keyframes markPop {
   0% {
-    box-shadow: 
-      0 0 0 4px #00c8ff,
-      0 0 20px rgba(0, 200, 255, 0.4),
-      0 0 40px rgba(0, 200, 255, 0.2),
-      inset 0 0 20px rgba(0, 200, 255, 0.1),
-      0 10px 25px rgba(0, 0, 0, 0.8);
-    background: rgba(0, 200, 255, 0.08);
-  }
-  25% {
-    box-shadow: 
-      0 0 0 5px #00c8ff,
-      0 0 25px rgba(0, 200, 255, 0.5),
-      0 0 50px rgba(0, 200, 255, 0.3),
-      inset 0 0 25px rgba(0, 200, 255, 0.15),
-      0 12px 30px rgba(0, 0, 0, 0.8);
-    background: rgba(0, 200, 255, 0.12);
-  }
-  50% {
-    box-shadow: 
-      0 0 0 6px #00c8ff,
-      0 0 30px rgba(0, 200, 255, 0.6),
-      0 0 60px rgba(0, 200, 255, 0.4),
-      inset 0 0 30px rgba(0, 200, 255, 0.2),
-      0 15px 35px rgba(0, 0, 0, 0.8);
-    background: rgba(0, 200, 255, 0.16);
-  }
-  75% {
-    box-shadow: 
-      0 0 0 5px #00c8ff,
-      0 0 25px rgba(0, 200, 255, 0.5),
-      0 0 50px rgba(0, 200, 255, 0.3),
-      inset 0 0 25px rgba(0, 200, 255, 0.15),
-      0 12px 30px rgba(0, 0, 0, 0.8);
-    background: rgba(0, 200, 255, 0.12);
+    opacity: 0;
+    transform: scale(0.65);
   }
   100% {
-    box-shadow: 
-      0 0 0 4px #00c8ff,
-      0 0 20px rgba(0, 200, 255, 0.4),
-      0 0 40px rgba(0, 200, 255, 0.2),
-      inset 0 0 20px rgba(0, 200, 255, 0.1),
-      0 10px 25px rgba(0, 0, 0, 0.8);
-    background: rgba(0, 200, 255, 0.08);
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
-@keyframes boardWinTie {
-  0%, 100% { 
-    box-shadow: 
-      0 0 0 3px #888,
-      0 0 15px rgba(150, 150, 150, 0.3),
-      0 0 30px rgba(150, 150, 150, 0.15),
-      inset 0 0 15px rgba(150, 150, 150, 0.05);
-    background: rgba(150, 150, 150, 0.05);
+@keyframes pulseSoft {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes modalIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
   }
-  50% { 
-    box-shadow: 
-      0 0 0 4px #aaa,
-      0 0 25px rgba(150, 150, 150, 0.4),
-      0 0 50px rgba(150, 150, 150, 0.25),
-      inset 0 0 25px rgba(150, 150, 150, 0.1);
-    background: rgba(150, 150, 150, 0.1);
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
-/* Reduced Motion and Performance Mode Overrides */
+@keyframes panelFade {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes blinkDot {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -124,34 +63,24 @@
   }
 }
 
-/* Perf-low mode: lower intensity and disable large blurs/scales */
-body.perf-low {
-  /* Disable non-essential animations */
-  --pulse-scale: 1.0;
-}
-
-body.perf-low .game-container,
-body.perf-low .super-board,
-body.perf-low .small-board,
-body.perf-low .cell,
-body.perf-low .timer,
-body.perf-low .game-title,
-body.perf-low .rules,
-body.perf-low .button {
+/* Perf-low mode */
+body.perf-low *,
+body.perf-low *::before,
+body.perf-low *::after {
   animation: none !important;
+  transition-duration: 0.001ms !important;
 }
 
-body.perf-low .cell,
-body.perf-low .small-board,
-body.perf-low .super-board,
-body.perf-low .game-container {
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2) !important;
+body.perf-low .mark-x-svg,
+body.perf-low .mark-o-svg {
   filter: none !important;
 }
 
-body.perf-low .game-title,
-body.perf-low .rules-title,
-body.perf-low .timer .time-value,
-body.perf-low .timer .time-label {
-  text-shadow: none !important;
+body.perf-low .super-board,
+body.perf-low .small-board,
+body.perf-low .start-menu,
+body.perf-low .move-history-panel,
+body.perf-low .game-over-card {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }

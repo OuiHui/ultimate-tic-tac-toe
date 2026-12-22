@@ -1,192 +1,119 @@
-/* Cell Styles */
+/* Cell Pads & Geometric Neon Marks */
 
 .cell {
-  width: 55px;
-  height: 55px;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  background: rgba(0, 0, 0, 0.6);
-  font-size: 1.7rem;
-  font-weight: 900;
-  font-family: 'Orbitron', monospace;
-  cursor: pointer;
-  transition: 
-    transform 160ms cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 160ms cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 160ms cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 160ms cubic-bezier(0.4, 0, 0.2, 1);
-  border-radius: 6px;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(6, 9, 15, 0.72);
+  border-radius: var(--radius-xs);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  backdrop-filter: blur(10px);
-  box-shadow: 
-    inset 0 0 15px rgba(0, 0, 0, 0.5),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-  will-change: transform;
-}
-
-.cell:hover:not(:disabled) {
-  background: rgba(0, 200, 255, 0.08);
-  border-color: rgba(0, 200, 255, 0.4);
-  box-shadow: 
-    0 0 8px rgba(0, 200, 255, 0.2),
-    inset 0 0 10px rgba(0, 200, 255, 0.05),
-    0 3px 10px rgba(0, 0, 0, 0.4);
-  transform: scale(1.02);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background-color 130ms var(--ease-snappy),
+    border-color 130ms var(--ease-snappy),
+    box-shadow 130ms var(--ease-snappy);
 }
 
 .cell:disabled {
-  cursor: not-allowed;
-  opacity: 0.7;
+  cursor: default;
 }
 
+.cell-mark {
+  animation: markPop 160ms var(--ease-snappy);
+}
+
+/* Occupied cell subtle tint */
 .cell.x {
-  color: #ff3250;
-  text-shadow: 
-    0 0 8px rgba(255, 50, 80, 0.5);
-  background: rgba(255, 50, 80, 0.05);
-  border-color: rgba(255, 50, 80, 0.3);
-  box-shadow: 
-    0 0 10px rgba(255, 50, 80, 0.15),
-    inset 0 0 10px rgba(255, 50, 80, 0.05);
+  background: rgba(255, 42, 95, 0.06);
+  border-color: rgba(255, 42, 95, 0.24);
 }
 
 .cell.o {
-  color: #00c8ff;
-  text-shadow: 
-    0 0 8px rgba(0, 200, 255, 0.5);
-  background: rgba(0, 200, 255, 0.05);
-  border-color: rgba(0, 200, 255, 0.3);
-  box-shadow: 
-    0 0 10px rgba(0, 200, 255, 0.15),
-    inset 0 0 10px rgba(0, 200, 255, 0.05);
+  background: rgba(0, 212, 255, 0.06);
+  border-color: rgba(0, 212, 255, 0.24);
 }
 
-.cell.winning {
-  animation: winningCell 1s ease-in-out infinite alternate;
+/* Subtle ghost hover mark on empty playable cells */
+.cell.current-x:not(:disabled):not(.x):not(.o):hover {
+  background: rgba(255, 42, 95, 0.11);
+  border-color: rgba(255, 42, 95, 0.55);
 }
 
-.cell.winning.x {
-  box-shadow: 
-    0 0 15px rgba(255, 50, 80, 0.4),
-    inset 0 0 15px rgba(255, 50, 80, 0.1);
+.cell.current-x:not(:disabled):not(.x):not(.o):hover::before {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.36;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Cpath d='M7 7L25 25M25 7L7 25' stroke='%23ff2a5f' stroke-width='3.2' stroke-linecap='square'/%3E%3C/svg%3E");
 }
 
-.cell.winning.o {
-  box-shadow: 
-    0 0 15px rgba(0, 200, 255, 0.4),
-    inset 0 0 15px rgba(0, 200, 255, 0.1);
+.cell.current-o:not(:disabled):not(.x):not(.o):hover {
+  background: rgba(0, 212, 255, 0.11);
+  border-color: rgba(0, 212, 255, 0.55);
 }
 
-/* Player-specific hover effects */
-.cell.current-x:hover:not(:disabled) {
-  background: rgba(255, 50, 80, 0.08);
-  border-color: rgba(255, 50, 80, 0.4);
-  box-shadow: 
-    0 0 8px rgba(255, 50, 80, 0.2),
-    inset 0 0 10px rgba(255, 50, 80, 0.05),
-    0 3px 10px rgba(0, 0, 0, 0.4);
-  transform: scale(1.02);
+.cell.current-o:not(:disabled):not(.x):not(.o):hover::before {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.36;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none'%3E%3Ccircle cx='16' cy='16' r='9.5' stroke='%2300d4ff' stroke-width='3.2'/%3E%3C/svg%3E");
 }
 
-.cell.current-o:hover:not(:disabled) {
-  background: rgba(0, 200, 255, 0.08);
-  border-color: rgba(0, 200, 255, 0.4);
-  box-shadow: 
-    0 0 8px rgba(0, 200, 255, 0.2),
-    inset 0 0 10px rgba(0, 200, 255, 0.05),
-    0 3px 10px rgba(0, 0, 0, 0.4);
-  transform: scale(1.02);
-}
-
-@keyframes winningCell {
-  0% { 
-    transform: scale(1);
-    filter: brightness(1);
-  }
-  100% { 
-    transform: scale(1.03);
-    filter: brightness(1.15);
-  }
-}
-
-/* ── Hint indicator ──────────────────────────────────────────────────────── */
-
+/* Hint indicator (amber volt reticle) */
 .cell.hint {
-  border-color: rgba(255, 215, 0, 0.5) !important;
-  background: rgba(255, 215, 0, 0.04) !important;
-  box-shadow:
-    0 0 10px rgba(255, 215, 0, 0.25),
-    inset 0 0 8px rgba(255, 215, 0, 0.05) !important;
-  animation: hintPulse 1.2s ease-in-out infinite alternate;
+  border-color: rgba(245, 184, 0, 0.72);
+  background: rgba(245, 184, 0, 0.08);
+  box-shadow: inset 0 0 10px rgba(245, 184, 0, 0.18), 0 0 10px rgba(245, 184, 0, 0.22);
 }
 
 .hint-indicator {
   position: absolute;
-  inset: 0;
-  border-radius: 4px;
-  background: radial-gradient(circle at center, rgba(255, 215, 0, 0.15) 0%, transparent 70%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
   pointer-events: none;
-  animation: hintGlow 1.2s ease-in-out infinite alternate;
+  animation: pulseSoft 1.4s ease-in-out infinite;
 }
 
-@keyframes hintPulse {
-  0% {
-    border-color: rgba(255, 215, 0, 0.4);
-    box-shadow: 0 0 8px rgba(255, 215, 0, 0.2), inset 0 0 6px rgba(255, 215, 0, 0.04);
-  }
-  100% {
-    border-color: rgba(255, 215, 0, 0.7);
-    box-shadow: 0 0 15px rgba(255, 215, 0, 0.4), inset 0 0 10px rgba(255, 215, 0, 0.08);
-  }
-}
-
-@keyframes hintGlow {
-  0%   { opacity: 0.3; }
-  100% { opacity: 0.7; }
-}
-
-/* ── History inspection highlights ── */
+/* History inspection highlights */
 .cell.played-cell {
-  border-color: rgba(0, 200, 255, 0.7) !important;
-  box-shadow: 0 0 12px rgba(0, 200, 255, 0.4), inset 0 0 10px rgba(0, 200, 255, 0.1) !important;
-  animation: playedPulse 1.5s ease-in-out infinite alternate;
+  border-color: var(--o-color);
+  box-shadow: inset 0 0 10px rgba(0, 212, 255, 0.22), 0 0 10px rgba(0, 212, 255, 0.3);
 }
 
 .cell.best-move-cell {
-  border-color: rgba(0, 230, 150, 0.8) !important;
-  background: rgba(0, 230, 150, 0.08) !important;
-  box-shadow: 0 0 12px rgba(0, 230, 150, 0.4), inset 0 0 10px rgba(0, 230, 150, 0.1) !important;
-  animation: bestMovePulse 1.5s ease-in-out infinite alternate;
+  border-color: var(--mint);
+  background: var(--mint-dim);
+  box-shadow: inset 0 0 10px rgba(16, 232, 156, 0.2), 0 0 10px rgba(16, 232, 156, 0.3);
 }
 
-@keyframes playedPulse {
-  0% { transform: scale(1); }
-  100% { transform: scale(1.02); }
-}
-
-@keyframes bestMovePulse {
-  0% { transform: scale(1); border-color: rgba(0, 230, 150, 0.6); }
-  100% { transform: scale(1.03); border-color: rgba(0, 230, 150, 0.95); }
-}
-
-/* ── Marked No-Go Indicator ────────────────────────────────────────── */
-
+/* Right-click no-go mark */
 .cell.marked-no-go.marked-x {
-  border-color: rgba(255, 50, 80, 0.45) !important;
-  background: rgba(255, 50, 80, 0.06) !important;
-  box-shadow:
-    0 0 8px rgba(255, 50, 80, 0.25),
-    inset 0 0 6px rgba(255, 50, 80, 0.08) !important;
+  border-color: rgba(255, 42, 95, 0.45);
+  background: rgba(255, 42, 95, 0.08);
 }
 
 .cell.marked-no-go.marked-o {
-  border-color: rgba(0, 200, 255, 0.45) !important;
-  background: rgba(0, 200, 255, 0.06) !important;
-  box-shadow:
-    0 0 8px rgba(0, 200, 255, 0.25),
-    inset 0 0 6px rgba(0, 200, 255, 0.08) !important;
+  border-color: rgba(0, 212, 255, 0.45);
+  background: rgba(0, 212, 255, 0.08);
 }
 
 .no-go-indicator {
@@ -196,38 +123,18 @@
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  user-select: none;
-  animation: noGoBreath 2s ease-in-out infinite alternate;
+  opacity: 0.65;
+}
+
+.no-go-indicator.x-color {
+  color: var(--x-color);
+}
+
+.no-go-indicator.o-color {
+  color: var(--o-color);
 }
 
 .no-go-svg {
-  width: 22px;
-  height: 22px;
-  opacity: 0.55;
-  transition: filter 0.2s ease, opacity 0.2s ease;
+  width: 50%;
+  height: 50%;
 }
-
-.no-go-svg.x-color {
-  color: #ff3250;
-  filter: drop-shadow(0 0 4px rgba(255, 50, 80, 0.7)) drop-shadow(0 0 10px rgba(255, 50, 80, 0.4));
-}
-
-.no-go-svg.o-color {
-  color: #00c8ff;
-  filter: drop-shadow(0 0 4px rgba(0, 200, 255, 0.7)) drop-shadow(0 0 10px rgba(0, 200, 255, 0.4));
-}
-
-@keyframes noGoBreath {
-  0% {
-    opacity: 0.35;
-    transform: scale(0.94);
-  }
-  100% {
-    opacity: 0.6;
-    transform: scale(1.04);
-  }
-}
-
-
-
-

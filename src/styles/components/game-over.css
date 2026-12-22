@@ -1,146 +1,195 @@
-/* Game Over Modal Styles */
-
-.game-over {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(0.8);
-  background: rgba(20, 20, 30, 0.98);
-  padding: 3rem 2.5rem;
-  border-radius: 20px;
-  box-shadow: 
-    0 0 30px rgba(0, 0, 0, 0.9),
-    0 0 60px rgba(255, 50, 80, 0.25),
-    inset 0 0 20px rgba(255, 50, 80, 0.05);
-  font-size: 3rem;
-  font-weight: bold;
-  font-family: 'Orbitron', monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  z-index: 1001;
-  color: #fff;
-  border: 2px solid rgba(255, 50, 80, 0.4);
-  backdrop-filter: blur(20px);
-  animation: winModalEntrance 1s cubic-bezier(0.4, 0, 0.2, 1) forwards,
-             winModalGlow 2s ease-in-out 1s infinite alternate;
-}
-
-.game-over.x {
-  color: #ff3250;
-  text-shadow: 
-    0 0 8px rgba(255, 50, 80, 0.6);
-  border-color: rgba(255, 50, 80, 0.5);
-  box-shadow: 
-    0 0 30px rgba(0, 0, 0, 0.9),
-    0 0 60px rgba(255, 50, 80, 0.35),
-    inset 0 0 20px rgba(255, 50, 80, 0.1);
-}
-
-.game-over.o {
-  color: #00c8ff;
-  text-shadow: 
-    0 0 8px rgba(0, 200, 255, 0.6);
-  border-color: rgba(0, 200, 255, 0.5);
-  box-shadow: 
-    0 0 30px rgba(0, 0, 0, 0.9),
-    0 0 60px rgba(0, 200, 255, 0.35),
-    inset 0 0 20px rgba(0, 200, 255, 0.1);
-}
-
-.game-over.tie {
-  color: #c9c9c9;
-  text-shadow: 
-    0 0 8px rgba(200, 200, 200, 0.4);
-  border-color: rgba(150, 150, 150, 0.4);
-  box-shadow: 
-    0 0 30px rgba(0, 0, 0, 0.9),
-    0 0 40px rgba(150, 150, 150, 0.25),
-    inset 0 0 20px rgba(150, 150, 150, 0.05);
-}
+/* Sub-Board Winner Overlay & Game Over Modal */
 
 .board-winner {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.9);
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 3rem;
-  font-weight: 900;
-  font-family: 'Orbitron', monospace;
-  border-radius: 15px;
-  backdrop-filter: blur(10px);
-  animation: winnerAppear 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
+  border-radius: calc(var(--radius-sm) - 1px);
+  z-index: 3;
+  animation: boardSettle 260ms var(--ease-snappy) both;
+}
+
+.board-winner .mark-svg {
+  width: 58%;
+  height: 58%;
 }
 
 .board-winner.x {
-  color: #ff3250;
-  text-shadow: 
-    0 0 10px rgba(255, 50, 80, 0.6);
-  background: rgba(255, 50, 80, 0.08);
-  animation: winnerAppear 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both,
-             winnerGlowRed 2s ease-in-out 0.8s infinite alternate;
+  color: var(--x-color);
+  background: rgba(20, 6, 12, 0.56);
 }
 
 .board-winner.o {
-  color: #00c8ff;
-  text-shadow: 
-    0 0 10px rgba(0, 200, 255, 0.6);
-  background: rgba(0, 200, 255, 0.08);
-  animation: winnerAppear 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both,
-             winnerGlowBlue 2s ease-in-out 0.8s infinite alternate;
+  color: var(--o-color);
+  background: rgba(6, 16, 24, 0.56);
 }
 
 .board-winner.tie {
-  color: #888;
-  text-shadow: 0 0 8px rgba(150, 150, 150, 0.4);
-  background: rgba(150, 150, 150, 0.08);
+  background: rgba(8, 12, 20, 0.56);
 }
 
-.board-winner.winner-appear-animation-done {
-  /* classes used for completion */
+/* Full-screen dismissible Game Over overlay */
+.game-over-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 6, 12, 0.68);
+  backdrop-filter: blur(6px);
 }
 
-@keyframes winnerAppear {
-  0% {
-    opacity: 0;
-    transform: scale(0.5) rotate(-180deg);
-    filter: blur(10px);
-  }
-  50% {
-    opacity: 0.8;
-    transform: scale(1.1) rotate(0deg);
-    filter: blur(2px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-    filter: blur(0px);
-  }
+.game-over-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 30px 28px 24px;
+  text-align: center;
+  background: rgba(11, 16, 26, 0.96);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
+  animation: modalIn 260ms var(--ease-snappy) both;
 }
 
-@keyframes winnerGlowRed {
-  0%, 100% { 
-    text-shadow: 0 0 10px rgba(255, 50, 80, 0.5);
-  }
-  50% { 
-    text-shadow: 
-      0 0 15px rgba(255, 50, 80, 0.7),
-      0 0 25px rgba(255, 50, 80, 0.4);
-  }
+.game-over-card.x {
+  border-color: var(--x-border);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.8),
+    0 0 36px rgba(255, 42, 95, 0.22);
 }
 
-@keyframes winnerGlowBlue {
-  0%, 100% { 
-    text-shadow: 0 0 10px rgba(0, 200, 255, 0.5);
-  }
-  50% { 
-    text-shadow: 
-      0 0 15px rgba(0, 200, 255, 0.7),
-      0 0 25px rgba(0, 200, 255, 0.4);
-  }
+.game-over-card.o {
+  border-color: var(--o-border);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.8),
+    0 0 36px rgba(0, 212, 255, 0.22);
 }
 
+.game-over-emblem {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.game-over-emblem .mark-svg {
+  width: 34px;
+  height: 34px;
+}
+
+.game-over-card.x .game-over-emblem {
+  background: var(--x-dim);
+  border-color: rgba(255, 42, 95, 0.35);
+}
+
+.game-over-card.o .game-over-emblem {
+  background: var(--o-dim);
+  border-color: rgba(0, 212, 255, 0.35);
+}
+
+.tie-glyph {
+  font-family: var(--font-mono);
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.game-over-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.game-over-heading {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin: 0 0 22px;
+}
+
+.game-over-card.x .game-over-heading {
+  color: var(--x-bright);
+  text-shadow: 0 0 18px rgba(255, 42, 95, 0.35);
+}
+
+.game-over-card.o .game-over-heading {
+  color: var(--o-bright);
+  text-shadow: 0 0 18px rgba(0, 212, 255, 0.35);
+}
+
+.game-over-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.go-btn {
+  height: 40px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 140ms, border-color 140ms, color 140ms, box-shadow 140ms;
+}
+
+.go-btn-primary {
+  background: rgba(0, 212, 255, 0.18);
+  border-color: var(--o-border);
+  color: var(--o-bright);
+}
+
+.game-over-card.x .go-btn-primary {
+  background: rgba(255, 42, 95, 0.18);
+  border-color: var(--x-border);
+  color: var(--x-bright);
+}
+
+.go-btn-primary:hover {
+  color: #fff;
+  box-shadow: 0 0 16px rgba(0, 212, 255, 0.3);
+}
+
+.game-over-card.x .go-btn-primary:hover {
+  box-shadow: 0 0 16px rgba(255, 42, 95, 0.3);
+}
+
+.go-btn-secondary {
+  background: var(--surface-2);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.go-btn-secondary:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+}
+
+.go-btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.go-btn-ghost:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}

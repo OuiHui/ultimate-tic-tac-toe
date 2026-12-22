@@ -5,21 +5,46 @@ import {
   getBoardCellDetails,
   GRID_NAMES_LONG,
   GRID_ALGEBRAIC_BOARD,
-  GRID_NAMES_SHORT
+  GRID_NAMES_SHORT,
 } from '../utils/notationUtils'
 import {
   exportHistoryToJSON,
   exportHistoryToText,
   downloadFile,
-  copyToClipboard
+  copyToClipboard,
 } from '../utils/exportUtils'
+import {
+  IconHistory,
+  IconUpload,
+  IconChevronLeft,
+  IconChevronDown,
+  IconGrid,
+  IconClose,
+  IconCopy,
+  IconDownload,
+  IconCheck,
+  IconFirst,
+  IconPrev,
+  IconNext,
+  IconLast,
+  IconLightbulb,
+  IconBranch,
+} from './Icons'
 
 const NOTATION_OPTIONS = [
-  { value: 'full', label: 'Full Words', desc: 'Top-Left → Center', example: 'Top-Left ➔ Center' },
-  { value: 'algebraic', label: 'Algebraic', desc: 'A1 → b2', example: 'A1 ➔ b2' },
-  { value: 'numeric', label: 'Numeric', desc: 'Board 1 → Cell 5', example: '#1 ➔ #5' },
-  { value: 'short', label: 'Short Code', desc: 'TL → C', example: 'TL ➔ C' },
+  { value: 'full', label: 'Full', desc: 'Top-Left → Center', example: 'Top-Left → Center' },
+  { value: 'algebraic', label: 'Algebraic', desc: 'A1 → b2', example: 'A1 → b2' },
+  { value: 'numeric', label: 'Numeric', desc: '#1 → #5', example: '#1 → #5' },
+  { value: 'short', label: 'Short', desc: 'TL → C', example: 'TL → C' },
 ]
+
+const BADGE_META = {
+  BLUNDER: { label: 'BLDR', cls: 'badge-blunder', title: 'Blunder: Significant eval drop' },
+  MISTAKE: { label: 'MIST', cls: 'badge-mistake', title: 'Mistake: Missed a stronger move' },
+  INACCURACY: { label: 'INAC', cls: 'badge-inaccuracy', title: 'Inaccuracy' },
+  GOOD: { label: 'GOOD', cls: 'badge-good', title: 'Solid move' },
+  BEST: { label: 'BEST', cls: 'badge-best', title: 'Best move' },
+}
 
 function MoveHistory({
   moveHistory = [],
@@ -64,125 +89,111 @@ function MoveHistory({
     localStorage.setItem('ttt_notation_style', newStyle)
   }
 
-
   const triggerToast = (msg) => {
     setToastMessage(msg)
     setTimeout(() => {
       setToastMessage(null)
-    }, 2500)
+    }, 2200)
   }
 
   const handleCopyJSON = async () => {
     const jsonStr = exportHistoryToJSON(moveHistory, gameState, gameMode)
     const success = await copyToClipboard(jsonStr)
-    if (success) {
-      triggerToast('Copied JSON to Clipboard! 📋')
-    }
+    if (success) triggerToast('Copied JSON to clipboard')
   }
 
   const handleDownloadJSON = () => {
     const jsonStr = exportHistoryToJSON(moveHistory, gameState, gameMode)
     downloadFile(jsonStr, `uttt_game_${Date.now()}.json`, 'application/json')
-    triggerToast('Downloaded JSON File! 💾')
+    triggerToast('Saved JSON file')
   }
 
   const handleCopyText = async () => {
     const textStr = exportHistoryToText(moveHistory, gameState, notationStyle)
     const success = await copyToClipboard(textStr)
-    if (success) {
-      triggerToast('Copied Text Log to Clipboard! 📋')
-    }
+    if (success) triggerToast('Copied text log')
   }
 
   const handleDownloadText = () => {
     const textStr = exportHistoryToText(moveHistory, gameState, notationStyle)
     downloadFile(textStr, `uttt_game_${Date.now()}.txt`, 'text/plain')
-    triggerToast('Downloaded Text File! 💾')
+    triggerToast('Saved text file')
   }
 
   useEffect(() => {
     if (isLive && moveListContainerRef.current) {
       moveListContainerRef.current.scrollTo({
         top: moveListContainerRef.current.scrollHeight,
-        behavior: 'smooth'
+        behavior: 'smooth',
       })
     }
   }, [moveHistory.length, isLive])
 
   const renderBadge = (classification) => {
-    switch (classification) {
-      case 'BLUNDER':
-        return <span className="badge badge-blunder" title="Blunder: Significant drop in position eval">🔴 Blunder</span>
-      case 'MISTAKE':
-        return <span className="badge badge-mistake" title="Mistake: Missed a better move">⚠️ Mistake</span>
-      case 'INACCURACY':
-        return <span className="badge badge-inaccuracy" title="Inaccuracy">💬 Inaccuracy</span>
-      case 'GOOD':
-        return <span className="badge badge-good" title="Good move">👍 Good</span>
-      case 'BEST':
-        return <span className="badge badge-best" title="Best move!">⭐ Best</span>
-      default:
-        return null
-    }
+    const meta = BADGE_META[classification]
+    if (!meta) return null
+    return (
+      <span className={`badge ${meta.cls}`} title={meta.title}>
+        {meta.label}
+      </span>
+    )
   }
 
+  const currentOpt = NOTATION_OPTIONS.find(o => o.value === notationStyle)
+
   return (
-    <div className={`move-history-panel ${isCollapsed ? 'collapsed' : ''}`}>
+    <aside className={`move-history-panel ${isCollapsed ? 'collapsed' : ''}`} aria-label="Move History">
       {/* Header */}
       <div className="move-history-header">
         <div className="move-history-title">
-          <span className="icon">📜</span>
-          <span>Move History</span>
+          <span className="history-icon">
+            <IconHistory size={15} />
+          </span>
+          <span className="title-text">Moves</span>
           <span className={`status-pill ${isLive ? 'live' : 'history'}`}>
-            {isLive ? 'LIVE' : `VIEWING MOVE #${(viewingIndex ?? 0) + 1} OF ${moveHistory.length}`}
+            {isLive ? 'LIVE' : `#${(viewingIndex ?? 0) + 1}/${moveHistory.length}`}
           </span>
         </div>
+
         <div className="header-actions">
           <button
-            className={`export-header-btn ${showExportModal ? 'active' : ''}`}
+            type="button"
+            className={`icon-action-btn ${showExportModal ? 'active' : ''}`}
             onClick={() => {
               setShowExportModal(prev => !prev)
               if (showLegend) setShowLegend(false)
             }}
-            title="Export Game History"
+            title="Export game history"
+            aria-label="Export game history"
           >
-            📤 Export
+            <IconUpload size={14} />
           </button>
           <button
-            className={`collapse-toggle ${isCollapsed ? 'collapsed' : ''}`}
+            type="button"
+            className={`icon-action-btn collapse-toggle ${isCollapsed ? 'collapsed' : ''}`}
             onClick={() => setIsCollapsed(prev => !prev)}
             title={isCollapsed ? 'Expand Move History' : 'Collapse Move History'}
             aria-label={isCollapsed ? 'Expand Move History' : 'Collapse Move History'}
           >
-            <svg viewBox="0 0 24 24" width="16" height="16" className="collapse-chevron-icon">
-              <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <IconChevronLeft className="collapse-chevron-icon" size={14} />
           </button>
         </div>
       </div>
 
-
       {!isCollapsed && (
         <>
-          {/* Notation Style Selector & Legend Toggle */}
+          {/* Notation Style Toolbar */}
           <div className="notation-toolbar">
-            <span className="notation-label">Notation:</span>
             <div className="custom-dropdown" ref={dropdownRef}>
               <button
                 type="button"
                 className={`custom-dropdown-trigger ${isDropdownOpen ? 'open' : ''}`}
                 onClick={() => setIsDropdownOpen(prev => !prev)}
-                title="Select notation format style"
+                title="Select notation format"
               >
-                <span className="dropdown-selected-label">
-                  {NOTATION_OPTIONS.find(o => o.value === notationStyle)?.label}
-                </span>
-                <span className="dropdown-selected-desc">
-                  ({NOTATION_OPTIONS.find(o => o.value === notationStyle)?.desc})
-                </span>
-                <svg className={`dropdown-chevron ${isDropdownOpen ? 'open' : ''}`} viewBox="0 0 24 24" width="14" height="14">
-                  <path d="M7 10l5 5 5-5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <span className="dropdown-selected-label">{currentOpt?.label}</span>
+                <span className="dropdown-selected-desc">{currentOpt?.desc}</span>
+                <IconChevronDown className={`dropdown-chevron ${isDropdownOpen ? 'open' : ''}`} size={13} />
               </button>
 
               {isDropdownOpen && (
@@ -199,11 +210,15 @@ function MoveHistory({
                           setIsDropdownOpen(false)
                         }}
                       >
-                        <div className="option-main">
+                        <span className="option-main">
                           <span className="option-title">{opt.label}</span>
                           <span className="option-example">{opt.example}</span>
-                        </div>
-                        {isSelected && <span className="option-checkmark">✓</span>}
+                        </span>
+                        {isSelected && (
+                          <span className="option-checkmark">
+                            <IconCheck size={13} />
+                          </span>
+                        )}
                       </button>
                     )
                   })}
@@ -212,26 +227,35 @@ function MoveHistory({
             </div>
 
             <button
+              type="button"
               className={`legend-toggle-btn ${showLegend ? 'active' : ''}`}
               onClick={() => {
                 setShowLegend(prev => !prev)
                 if (showExportModal) setShowExportModal(false)
               }}
-              title="Show Notation Grid Guide"
+              title="Grid coordinates guide"
             >
-              ❓ Guide
+              <IconGrid size={13} />
+              <span>Grid</span>
             </button>
           </div>
 
-          {/* Interactive Notation Legend Overlay */}
+          {/* Grid Coordinates Legend */}
           {showLegend && (
-            <div className="notation-legend-card">
-              <div className="legend-card-header">
-                <span>📍 Grid Coordinates Guide</span>
-                <button className="legend-close-btn" onClick={() => setShowLegend(false)}>✕</button>
+            <div className="history-drawer-card">
+              <div className="drawer-header">
+                <span>Grid Coordinates</span>
+                <button
+                  type="button"
+                  className="drawer-close-btn"
+                  onClick={() => setShowLegend(false)}
+                  aria-label="Close guide"
+                >
+                  <IconClose size={13} />
+                </button>
               </div>
               <p className="legend-desc">
-                Format: <strong>Sub-Board → Target Cell</strong>. Both use the 3x3 layout:
+                Sub-board → target cell, both laid out 3×3:
               </p>
               <div className="legend-grid">
                 {GRID_NAMES_LONG.map((name, idx) => (
@@ -248,77 +272,95 @@ function MoveHistory({
             </div>
           )}
 
-          {/* Export Game History Overlay */}
+          {/* Export Drawer */}
           {showExportModal && (
-            <div className="export-modal-card">
-              <div className="modal-header">
-                <span>📤 Export Game History</span>
-                <button className="modal-close-btn" onClick={() => setShowExportModal(false)}>✕</button>
+            <div className="history-drawer-card is-mint">
+              <div className="drawer-header is-mint">
+                <span>Export History</span>
+                <button
+                  type="button"
+                  className="drawer-close-btn"
+                  onClick={() => setShowExportModal(false)}
+                  aria-label="Close export"
+                >
+                  <IconClose size={13} />
+                </button>
               </div>
               <div className="export-actions-grid">
-                <button className="export-action-btn" onClick={handleCopyJSON} title="Copy JSON history to clipboard">
-                  <span>📋 Copy JSON</span>
+                <button type="button" className="export-action-btn" onClick={handleCopyJSON}>
+                  <IconCopy size={12} />
+                  <span>Copy JSON</span>
                 </button>
-                <button className="export-action-btn" onClick={handleDownloadJSON} title="Download .json game file">
-                  <span>💾 Save JSON</span>
+                <button type="button" className="export-action-btn" onClick={handleDownloadJSON}>
+                  <IconDownload size={12} />
+                  <span>Save JSON</span>
                 </button>
-                <button className="export-action-btn" onClick={handleCopyText} title="Copy formatted text log to clipboard">
-                  <span>📋 Copy Text</span>
+                <button type="button" className="export-action-btn" onClick={handleCopyText}>
+                  <IconCopy size={12} />
+                  <span>Copy Text</span>
                 </button>
-                <button className="export-action-btn" onClick={handleDownloadText} title="Download .txt notation file">
-                  <span>💾 Save Text</span>
+                <button type="button" className="export-action-btn" onClick={handleDownloadText}>
+                  <IconDownload size={12} />
+                  <span>Save Text</span>
                 </button>
               </div>
-              <div className="export-preview-box">
-                <div className="preview-label">JSON Preview:</div>
-                <textarea
-                  className="export-textarea"
-                  readOnly
-                  value={exportHistoryToJSON(moveHistory, gameState, gameMode)}
-                />
-              </div>
+              <textarea
+                className="export-textarea"
+                readOnly
+                aria-label="JSON preview"
+                value={exportHistoryToJSON(moveHistory, gameState, gameMode)}
+              />
             </div>
           )}
 
           {toastMessage && (
             <div className="history-toast-notification">
-              {toastMessage}
+              <IconCheck size={12} />
+              <span>{toastMessage}</span>
             </div>
           )}
 
-          {/* Step Navigation Controls */}
+          {/* Step Playback Controls */}
           <div className="history-controls">
             <button
+              type="button"
               className="ctrl-btn"
               onClick={onStepToStart}
               disabled={moveHistory.length === 0 || viewingIndex === 0}
-              title="First move (Start)"
+              title="First move"
+              aria-label="First move"
             >
-              ⏮
+              <IconFirst size={13} />
             </button>
             <button
+              type="button"
               className="ctrl-btn"
               onClick={onStepBackward}
               disabled={moveHistory.length === 0 || viewingIndex === 0}
               title="Previous move"
+              aria-label="Previous move"
             >
-              ◀
+              <IconPrev size={13} />
             </button>
             <button
+              type="button"
               className="ctrl-btn"
               onClick={onStepForward}
               disabled={isLive}
               title="Next move"
+              aria-label="Next move"
             >
-              ▶
+              <IconNext size={13} />
             </button>
             <button
+              type="button"
               className="ctrl-btn"
               onClick={onStepToLive}
               disabled={isLive}
-              title="Return to Live Game"
+              title="Return to live position"
+              aria-label="Return to live position"
             >
-              ⏭
+              <IconLast size={13} />
             </button>
           </div>
 
@@ -337,35 +379,37 @@ function MoveHistory({
                   const classification = item.analysis?.classification
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={idx}
-                      className={`move-item ${isSelected ? 'selected' : ''} ${classification ? classification.toLowerCase() : ''}`}
+                      className={`move-item ${isSelected ? 'selected' : ''}`}
                       onClick={() => onStepTo(idx)}
-                      title={`Move #${item.moveNumber} by ${item.player}: ${fullTooltip}`}
+                      title={`Move #${item.moveNumber} (${item.player}): ${fullTooltip}`}
                     >
-                      <span className="move-num">#{item.moveNumber}</span>
+                      <span className="move-num">{String(item.moveNumber).padStart(2, '0')}</span>
                       <span className={`player-icon ${item.player.toLowerCase()}`}>
                         {item.player}
                       </span>
-                      <span className="move-notation" title={fullTooltip}>{notation}</span>
-                      <div className="move-badges">
+                      <span className="move-notation">{notation}</span>
+                      <span className="move-badges">
                         {renderBadge(classification)}
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   )
                 })}
               </div>
             )}
           </div>
 
-          {/* Inspection / Blunder Details Card */}
+          {/* Selected Move Inspection Card */}
           {selectedMove && (() => {
             const details = getBoardCellDetails(selectedMove.boardIndex, selectedMove.cellIndex)
+            const hasAlt = (selectedMove.analysis?.isBlunder || selectedMove.analysis?.classification === 'MISTAKE') && selectedMove.analysis?.bestMove
             return (
               <div className="inspection-card">
                 <div className="inspection-header">
                   <span className="inspection-title">
-                    Move #{selectedMove.moveNumber} ({selectedMove.player})
+                    Move #{selectedMove.moveNumber} · {selectedMove.player}
                   </span>
                   {renderBadge(selectedMove.analysis?.classification)}
                 </div>
@@ -376,52 +420,57 @@ function MoveHistory({
 
                 <div className="inspection-breakdown">
                   <div className="breakdown-item">
-                    <span className="bd-label">Board:</span>
-                    <span className="bd-val">{details.boardLong} ({details.boardShort} / {details.boardAlg})</span>
+                    <span className="bd-label">Board</span>
+                    <span className="bd-val">{details.boardLong} ({details.boardAlg})</span>
                   </div>
                   <div className="breakdown-item">
-                    <span className="bd-label">Cell:</span>
-                    <span className="bd-val">{details.cellLong} ({details.cellShort} / {details.cellAlg})</span>
+                    <span className="bd-label">Cell</span>
+                    <span className="bd-val">{details.cellLong} ({details.cellAlg})</span>
                   </div>
+                  {selectedMove.analysis && (
+                    <div className="breakdown-item">
+                      <span className="bd-label">Eval</span>
+                      <span className="bd-val is-eval">
+                        {selectedMove.analysis.scoreAfter > 0
+                          ? `+${selectedMove.analysis.scoreAfter}`
+                          : selectedMove.analysis.scoreAfter}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
-                {selectedMove.analysis && (
-                  <div className="inspection-stats">
-                    <span className="stat-label">Position Eval:</span>
-                    <span className="stat-val">
-                      {selectedMove.analysis.scoreAfter > 0 ? `+${selectedMove.analysis.scoreAfter}` : selectedMove.analysis.scoreAfter}
-                    </span>
-                  </div>
-                )}
-
-                {/* Recommended Best Move for Blunders/Mistakes */}
-                {(selectedMove.analysis?.isBlunder || selectedMove.analysis?.classification === 'MISTAKE') && selectedMove.analysis?.bestMove && (
+                {hasAlt && (
                   <div className="blunder-recommendation">
-                    <div className="recommend-title">💡 Better Alternative:</div>
-                    <div className="recommend-move">
+                    <span className="recommend-title">
+                      <IconLightbulb size={12} />
+                      <span>Better move</span>
+                    </span>
+                    <span className="recommend-move">
                       {formatMoveNotation(
                         selectedMove.analysis.bestMove.boardIndex,
                         selectedMove.analysis.bestMove.cellIndex,
                         notationStyle
                       )}
-                    </div>
+                    </span>
                   </div>
                 )}
 
-                {/* Actions */}
                 <div className="inspection-actions">
                   {gameMode !== 'online' && (
                     <button
+                      type="button"
                       className="branch-btn"
                       onClick={() => onBranchFrom(viewingIndex)}
                       title="Resume match from this board state"
                     >
-                      🌿 Branch from Here
+                      <IconBranch size={12} />
+                      <span>Branch</span>
                     </button>
                   )}
                   {!isLive && (
-                    <button className="live-btn" onClick={onStepToLive}>
-                      ▶ Return to Live
+                    <button type="button" className="live-btn" onClick={onStepToLive}>
+                      <IconLast size={12} />
+                      <span>Live</span>
                     </button>
                   )}
                 </div>
@@ -430,7 +479,7 @@ function MoveHistory({
           })()}
         </>
       )}
-    </div>
+    </aside>
   )
 }
 

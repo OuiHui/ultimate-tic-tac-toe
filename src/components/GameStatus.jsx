@@ -1,12 +1,20 @@
 import { formatMoveNotation } from '../utils/notationUtils'
+import { IconLast } from './Icons'
 
-function GameStatus({ gameState, myPlayer, gameMode, playerColor, viewingIndex = null, moveHistory = [], onReturnToLive }) {
+function GameStatus({
+  gameState,
+  myPlayer,
+  gameMode,
+  playerColor,
+  viewingIndex = null,
+  moveHistory = [],
+  onReturnToLive,
+  isBotThinking = false,
+}) {
   if (!gameState) {
     return (
       <div className="game-status">
-        <div className="current-player">
-          <span className="current-player-label">Loading...</span>
-        </div>
+        <div className="status-main">Loading...</div>
       </div>
     )
   }
@@ -18,107 +26,93 @@ function GameStatus({ gameState, myPlayer, gameMode, playerColor, viewingIndex =
   const isGameOver = Boolean(gameState.gameOver)
   const winner = gameState.gameWinner || ''
 
-  const getPlayerStatusClass = () => {
-    if (isBrowsingHistory) {
-      return 'current-player history-mode'
-    }
-    if (isGameOver) {
-      if (winner === 'tie') {
-        return 'current-player winner tie-winner'
-      }
-      return `current-player winner ${(winner || 'X').toLowerCase()}-winner`
-    }
-    return `current-player ${currentPlayer.toLowerCase()}-player`
-  }
+  const statusTone = isBrowsingHistory
+    ? 'is-history'
+    : isGameOver
+      ? winner === 'tie'
+        ? 'is-tie'
+        : `is-${winner.toLowerCase()}-win`
+      : `is-${currentPlayer.toLowerCase()}`
 
-  const getPlayerDisplayText = () => {
+  const getPrimaryLabel = () => {
     if (isBrowsingHistory) {
-      return `Viewing Move #${viewingIndex + 1} of ${moveHistory.length}`
+      return `Move #${viewingIndex + 1} / ${moveHistory.length}`
     }
 
     if (isGameOver) {
-      if (winner === 'tie') {
-        return 'Game Tied!'
-      }
-      if (gameMode === 'bot') {
-        return winner === playerColor ? 'You Win!' : 'AI Wins!'
-      }
+      if (winner === 'tie') return 'Game Drawn'
+      if (gameMode === 'bot') return winner === playerColor ? 'You Win' : 'AI Wins'
       if (gameMode === 'online' && myPlayer && myPlayer !== 'spectator') {
-        return winner === myPlayer ? 'You Win!' : 'Opponent Wins!'
+        return winner === myPlayer ? 'You Win' : 'Opponent Wins'
       }
-      return `Player ${winner || 'X'} Wins!`
+      return `Player ${winner || 'X'} Wins`
+    }
+
+    if (isBotThinking) {
+      return 'AI Thinking'
     }
 
     if (gameMode === 'online') {
-      if (myPlayer === 'spectator') {
-        return `Current Turn: Player ${currentPlayer}`
-      }
-      if (myPlayer) {
-        return currentPlayer === myPlayer ? 'Your Turn' : "Opponent's Turn"
-      }
-      return `Current Turn: Player ${currentPlayer}`
+      if (myPlayer === 'spectator') return `Player ${currentPlayer}'s Turn`
+      if (myPlayer) return currentPlayer === myPlayer ? 'Your Turn' : "Opponent's Turn"
+      return `Player ${currentPlayer}'s Turn`
     }
 
     if (gameMode === 'bot') {
       return currentPlayer === playerColor ? 'Your Turn' : "AI's Turn"
     }
 
-    return `Current Turn: Player ${currentPlayer}`
+    return `Player ${currentPlayer}'s Turn`
   }
-
-  const showSymbol = !isBrowsingHistory && !isGameOver && gameMode === 'local'
 
   const getInstructionText = () => {
     if (isBrowsingHistory && selectedMove) {
       const notation = formatMoveNotation(selectedMove.boardIndex, selectedMove.cellIndex, 'full')
-      return `Move #${selectedMove.moveNumber}: Player ${selectedMove.player} played ${notation}`
+      return `${selectedMove.player} played ${notation}`
     }
 
     if (isGameOver) {
       return winner === 'tie'
-        ? 'Neither player could achieve victory!'
-        : 'Congratulations! Victory achieved!'
+        ? 'No three-in-a-row claimed'
+        : 'Three macro grids aligned'
     }
 
     return gameState.activeBoard === null
-      ? 'Play anywhere'
-      : `Target grid ${gameState.activeBoard + 1}`
+      ? 'Play any open board'
+      : `Play in board ${gameState.activeBoard + 1}`
   }
 
   return (
-    <div className="game-status">
-      <div className={getPlayerStatusClass()}>
-        <div className="status-flex-container">
-          <span className="current-player-label">{getPlayerDisplayText()}</span>
-          {showSymbol && (
-            <span 
-              className={`player-symbol ${currentPlayer.toLowerCase()}`}
-              style={{ 
-                color: currentPlayer === 'X' ? '#ff3250' : '#00c8ff',
-                marginLeft: '8px',
-                fontWeight: 'bold'
-              }}
-            >
+    <div className={`game-status ${statusTone}`}>
+      <span className="status-indicator-bar" aria-hidden="true" />
+      <div className="status-text-block">
+        <div className="status-top-row">
+          <span className="status-main">{getPrimaryLabel()}</span>
+          {!isBrowsingHistory && !isGameOver && isBotThinking && (
+            <span className="thinking-dots" aria-hidden="true">
+              <span /><span /><span />
+            </span>
+          )}
+          {!isBrowsingHistory && !isGameOver && !isBotThinking && (
+            <span className={`status-mark-pill is-${currentPlayer.toLowerCase()}`}>
               {currentPlayer}
             </span>
           )}
-          {isBrowsingHistory && onReturnToLive && (
-            <button className="return-live-btn" onClick={onReturnToLive} title="Return to live game">
-              Return to Live ⏭
-            </button>
-          )}
         </div>
+        <div className="game-instruction">{getInstructionText()}</div>
       </div>
-      
-      <div className={`game-instruction ${
-        isBrowsingHistory
-          ? 'history-theme'
-          : isGameOver 
-            ? winner === 'tie' ? '' : `${(winner || 'X').toLowerCase()}-theme`
-            : `${currentPlayer.toLowerCase()}-theme`
-      }`}>
-        {getInstructionText()}
-      </div>
+
+      {isBrowsingHistory && onReturnToLive && (
+        <button
+          type="button"
+          className="return-live-btn"
+          onClick={onReturnToLive}
+          title="Return to live game"
+        >
+          <span>Live</span>
+          <IconLast size={12} />
+        </button>
+      )}
     </div>
   )
 }

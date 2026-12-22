@@ -4,6 +4,19 @@ import GameStatus from './GameStatus'
 import Timer from './Timer'
 import EvalBar from './EvalBar'
 import MoveHistory from './MoveHistory'
+import {
+  BrandMark,
+  IconArrowLeft,
+  IconCopy,
+  IconCheck,
+  IconAlert,
+  IconLightbulb,
+  IconUndo,
+  IconReset,
+  NoGoIcon,
+  XMark,
+  OMark,
+} from './Icons'
 const RulesLazy = lazy(() => import('./Rules'))
 import { useSupabase } from '../contexts/SupabaseContext'
 import { useSuperTicTacToe } from '../hooks/useSuperTicTacToe'
@@ -65,9 +78,16 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
   const [isHinting, setIsHinting] = useState(false)
   const [evalScore, setEvalScore] = useState(0)
   const [markedCells, setMarkedCells] = useState({})
+  const [gameOverDismissed, setGameOverDismissed] = useState(false)
 
   // ── 3. Refs ────────────────────────────────────────────────────────────────
   const evalWorkerRef = useRef(null)
+
+  useEffect(() => {
+    if (!gameState.gameOver) {
+      setGameOverDismissed(false)
+    }
+  }, [gameState.gameOver])
 
   // Copy code handler
   const handleCopyCode = useCallback(() => {
@@ -147,6 +167,7 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     cancelThink()
     setHintMoves([])
     setMarkedCells({})
+    setGameOverDismissed(false)
     const newState = resetGame()
     if (gameMode === 'online') {
       try {
@@ -156,7 +177,6 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
       }
     }
   }, [cancelThink, gameMode, supabase, gameCode, resetGame, makeMoveSupabase, myPlayer])
-
 
   const handleBackToMenu = useCallback(() => {
     cancelThink()
@@ -178,7 +198,6 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     localStorage.setItem('ttt-hint-mode', hintMode)
   }, [hintMode])
 
-  // Notify opponent on window/tab closure
   useEffect(() => {
     if (gameMode !== 'online' || !gameCode || !myPlayer) return
     const handleBeforeUnload = () => {
@@ -190,7 +209,6 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     }
   }, [gameMode, gameCode, myPlayer, supabase])
 
-  // Helper to extract baseline evaluation score for the displayed state
   const getInitialEvalScore = useCallback((state, vIndex, history) => {
     if (!state) return 0
     if (state.gameOver) {
@@ -214,7 +232,6 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     return evaluatePosition(state)
   }, [])
 
-  // Asynchronous evaluation effect for displayed state
   useEffect(() => {
     const initialScore = getInitialEvalScore(displayedState, viewingIndex, moveHistory)
     setEvalScore(initialScore)
@@ -255,8 +272,6 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     }
   }, [displayedState, viewingIndex, moveHistory, getInitialEvalScore])
 
-
-  // Online multiplayer setup
   useEffect(() => {
     if (gameMode === 'online' && gameCode) {
       setupMultiplayer()
@@ -277,7 +292,6 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
       let assignedPlayer = storedRole
       let updateData = {}
 
-      // Identify player by unique client ID, stored role, or available slot
       if (!assignedPlayer) {
         if (room.player_x_id === myId) {
           assignedPlayer = 'X'
@@ -354,7 +368,6 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     }
   }
 
-  // Hint Mode Effect
   useEffect(() => {
     if (!hintMode) {
       setHintMoves([])
@@ -437,40 +450,91 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
     (gameMode === 'online' && myPlayer === gameState.currentPlayer)
 
   const isOpponentConnected = roomInfo && (
-    myPlayer === 'X' 
-      ? Boolean(roomInfo.player_o || roomInfo.player_o_id) 
+    myPlayer === 'X'
+      ? Boolean(roomInfo.player_o || roomInfo.player_o_id)
       : Boolean(roomInfo.player_x || roomInfo.player_x_id)
   )
 
-  const showEvalBar = true
+  const modeBadgeLabel =
+    gameMode === 'bot'
+      ? `AI · ${botDifficulty}`
+      : gameMode === 'online'
+        ? 'Online'
+        : 'Local'
+
   const showUndo = gameMode === 'bot' && canUndo() && !isThinking
+  const markCount = Object.keys(markedCells).length
+
+  const winnerHeading = displayedState.gameWinner === 'tie'
+    ? 'Draw'
+    : gameMode === 'bot'
+      ? displayedState.gameWinner === playerColor
+        ? 'You Win'
+        : 'AI Wins'
+      : gameMode === 'online' && myPlayer && myPlayer !== 'spectator'
+        ? displayedState.gameWinner === myPlayer
+          ? 'You Win'
+          : 'Opponent Wins'
+        : `Player ${displayedState.gameWinner} Wins`
 
   return (
-    <div className="game-screen-wrapper">
-      <div className={`game-container ${winnerClass}`}>
-        <h1 className={`game-title ${titleGlowClass}`}>ULTIMATE TIC TAC TOE</h1>
+    <div className={`game-screen-wrapper ${winnerClass}`}>
+      <div className="game-stage">
+        {/* Top Utility Header */}
+        <header className={`game-topbar ${titleGlowClass}`}>
+          <button
+            type="button"
+            className="topbar-nav-btn"
+            onClick={handleBackToMenu}
+            title="Back to Menu"
+          >
+            <IconArrowLeft size={15} />
+            <span>Menu</span>
+          </button>
 
+          <div className="topbar-brand">
+            <BrandMark className="topbar-mark" />
+            <div className="topbar-title-group">
+              <h1 className="game-title">Ultimate Tic Tac Toe</h1>
+              <span className="topbar-mode-tag">{modeBadgeLabel}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="topbar-nav-btn topbar-reset-btn"
+            onClick={handleReset}
+            title="Start New Game"
+          >
+            <IconReset size={14} />
+            <span>New</span>
+          </button>
+        </header>
+
+        {/* Online Room Telemetry Strip */}
         {gameMode === 'online' && gameCode && (
           <div className="online-room-banner">
             <div className="room-code-section">
-              <span className="room-code-label">ROOM CODE:</span>
+              <span className="room-code-label">Room</span>
               <span className="room-code-value">{gameCode}</span>
-              <button 
+              <button
+                type="button"
                 className={`copy-code-btn ${copied ? 'copied' : ''}`}
                 onClick={handleCopyCode}
                 title="Copy room code to clipboard"
               >
-                {copied ? '✓ Copied!' : '📋 Copy Code'}
+                {copied ? <IconCheck size={13} /> : <IconCopy size={13} />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
             <div className="room-status-section">
               <span className={`status-dot ${opponentDisconnected ? 'left' : (isOpponentConnected ? 'connected' : 'waiting')}`} />
               <span className="status-text">
                 {opponentDisconnected
-                  ? `Opponent (${myPlayer === 'X' ? 'O' : 'X'}) disconnected — Paused`
-                  : isOpponentConnected 
+                  ? `Opponent (${myPlayer === 'X' ? 'O' : 'X'}) disconnected`
+                  : isOpponentConnected
                     ? `${roomInfo?.player_x || 'Player X'} (X) vs ${roomInfo?.player_o || 'Player O'} (O)`
-                    : `${myPlayer === 'X' ? (roomInfo?.player_x || 'Player X') : (roomInfo?.player_o || 'Player O')} (${myPlayer || 'X'}) vs Waiting for opponent...`
+                    : `Waiting for opponent`
                 }
               </span>
             </div>
@@ -479,35 +543,37 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
 
         {gameMode === 'online' && opponentDisconnected && !displayedState.gameOver && (
           <div className="opponent-left-banner">
-            ⚠️ Opponent disconnected midgame. Game paused — waiting for opponent to rejoin...
+            <IconAlert size={15} />
+            <span>Opponent disconnected midgame — paused until they rejoin.</span>
           </div>
         )}
 
-        <GameStatus
-          gameState={displayedState}
-          myPlayer={gameMode === 'online' ? myPlayer : null}
-          gameMode={gameMode}
-          playerColor={playerColor}
-          viewingIndex={viewingIndex}
-          moveHistory={moveHistory}
-          onReturnToLive={stepToLive}
-        />
+        {/* Unified HUD Row: Status + Optional Timers */}
+        <div className="game-hud">
+          <GameStatus
+            gameState={displayedState}
+            myPlayer={gameMode === 'online' ? myPlayer : null}
+            gameMode={gameMode}
+            playerColor={playerColor}
+            viewingIndex={viewingIndex}
+            moveHistory={moveHistory}
+            onReturnToLive={stepToLive}
+            isBotThinking={gameMode === 'bot' && isThinking}
+          />
+          <Timer
+            playerXTime={displayedState.playerXTime}
+            playerOTime={displayedState.playerOTime}
+            currentPlayer={displayedState.currentPlayer}
+            gameState={displayedState}
+          />
+        </div>
 
-        <Timer
-          playerXTime={displayedState.playerXTime}
-          playerOTime={displayedState.playerOTime}
-          currentPlayer={displayedState.currentPlayer}
-          gameState={displayedState}
-        />
-
-        {/* Board area with EvalBar */}
+        {/* Playfield: Eval Gauge + 9-Board Grid */}
         <div className="board-area">
-          {showEvalBar && (
-            <EvalBar
-              score={evalScore}
-              playerColor={gameMode === 'online' ? (myPlayer === 'O' ? 'O' : 'X') : (gameMode === 'bot' ? playerColor : 'X')}
-            />
-          )}
+          <EvalBar
+            score={evalScore}
+            playerColor={gameMode === 'online' ? (myPlayer === 'O' ? 'O' : 'X') : (gameMode === 'bot' ? playerColor : 'X')}
+          />
           <SuperBoard
             boards={displayedState.boards}
             wonBoards={displayedState.wonBoards}
@@ -525,73 +591,70 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
           />
         </div>
 
-        {/* Bot thinking indicator */}
-        {gameMode === 'bot' && isThinking && (
-          <div className="bot-thinking-indicator">
-            Bot thinking
-            <span className="bot-thinking-dots">
-              <span /><span /><span />
-            </span>
-          </div>
-        )}
-
-        {/* Action buttons */}
+        {/* Compact Action Toolbar */}
         <div className="action-buttons">
           {gameMode === 'bot' && !gameState.gameOver && (
-            <div className="hint-mode-container">
-              <span className="hint-mode-label">💡 Hint Mode</span>
-              <label className="switch">
-                <input
-                  type="checkbox"
-                  checked={hintMode}
-                  onChange={(e) => setHintMode(e.target.checked)}
-                />
-                <span className="slider" />
-              </label>
-            </div>
+            <label className={`hint-mode-container ${hintMode ? 'is-active' : ''}`}>
+              <input
+                type="checkbox"
+                className="sr-only-input"
+                checked={hintMode}
+                onChange={(e) => setHintMode(e.target.checked)}
+              />
+              <IconLightbulb size={14} />
+              <span className="hint-mode-label">Hints</span>
+              <span className="switch-track" aria-hidden="true">
+                <span className="switch-thumb" />
+              </span>
+            </label>
           )}
-          {Object.keys(markedCells).length > 0 && (
-            <button className="button" onClick={handleClearMarks} title="Clear all marked squares">
-              <svg viewBox="0 0 24 24" width="14" height="14" style={{ marginRight: 6, verticalAlign: 'middle', display: 'inline-block' }}>
-                <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" fill="none" />
-                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Clear Marks
+
+          {markCount > 0 && (
+            <button
+              type="button"
+              className="button button-subtle"
+              onClick={handleClearMarks}
+              title="Clear all right-click marked squares"
+            >
+              <NoGoIcon size={14} />
+              <span>Clear Marks ({markCount})</span>
             </button>
           )}
 
           {showUndo && (
-            <button className="button button-undo" onClick={handleUndo} title="Undo last move">
-              ↩ Undo
+            <button
+              type="button"
+              className="button button-undo"
+              onClick={handleUndo}
+              title="Undo last turn"
+            >
+              <IconUndo size={14} />
+              <span>Undo</span>
             </button>
           )}
 
-          <button className="button" onClick={handleReset}>New Game</button>
-          <button className="button" onClick={handleBackToMenu}>Back to Menu</button>
+          <button type="button" className="button" onClick={handleReset}>
+            <IconReset size={14} />
+            <span>New Game</span>
+          </button>
+
+          {displayedState.gameOver && gameOverDismissed && (
+            <button
+              type="button"
+              className="button button-result-reopen"
+              onClick={() => setGameOverDismissed(false)}
+            >
+              <span>Result</span>
+            </button>
+          )}
         </div>
 
         <Suspense fallback={null}>
           <RulesLazy gameState={displayedState} />
         </Suspense>
-
-        {displayedState.gameOver && (
-          <div className={`game-over ${displayedState.gameWinner.toLowerCase()}`}>
-            {displayedState.gameWinner === 'tie'
-              ? 'Draw!'
-              : gameMode === 'bot'
-                ? displayedState.gameWinner === playerColor
-                  ? 'You Win! 🎉'
-                  : 'AI Wins!'
-                : gameMode === 'online' && myPlayer && myPlayer !== 'spectator'
-                  ? displayedState.gameWinner === myPlayer
-                    ? 'You Win!'
-                    : 'Opponent Wins!'
-                  : `Player ${displayedState.gameWinner} Wins!`}
-          </div>
-        )}
       </div>
 
-      {/* Move History sidebar panel */}
+      {/* Move History Companion Rail */}
       <MoveHistory
         moveHistory={moveHistory}
         viewingIndex={viewingIndex}
@@ -604,6 +667,45 @@ function GameContainer({ gameMode, gameCode, onBackToMenu, botDifficulty, player
         onStepToLive={stepToLive}
         onBranchFrom={branchFrom}
       />
+
+      {/* Dismissible Game Over Overlay */}
+      {displayedState.gameOver && !gameOverDismissed && (
+        <div
+          className="game-over-backdrop"
+          onClick={() => setGameOverDismissed(true)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={winnerHeading}
+        >
+          <div
+            className={`game-over-card ${displayedState.gameWinner.toLowerCase()}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="game-over-emblem">
+              {displayedState.gameWinner === 'X' && <XMark strokeWidth={3.4} />}
+              {displayedState.gameWinner === 'O' && <OMark strokeWidth={3.4} />}
+              {displayedState.gameWinner === 'tie' && <span className="tie-glyph">=</span>}
+            </div>
+            <div className="game-over-kicker">Match Complete</div>
+            <h2 className="game-over-heading">{winnerHeading}</h2>
+            <div className="game-over-actions">
+              <button type="button" className="go-btn go-btn-primary" onClick={handleReset}>
+                Play Again
+              </button>
+              <button
+                type="button"
+                className="go-btn go-btn-secondary"
+                onClick={() => setGameOverDismissed(true)}
+              >
+                Inspect Board
+              </button>
+              <button type="button" className="go-btn go-btn-ghost" onClick={handleBackToMenu}>
+                Menu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

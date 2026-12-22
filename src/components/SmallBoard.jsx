@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react'
 import Cell from './Cell'
+import { XMark, OMark } from './Icons'
 
 function SmallBoard({
   boardIndex,
@@ -42,7 +43,7 @@ function SmallBoard({
   }, [onCellContextMenu, boardIndex])
 
   return (
-    <div className={boardClasses.join(' ')}>
+    <div className={boardClasses.join(' ')} data-board={boardIndex + 1}>
       <div className="board-grid">
         {board.map((cell, cellIndex) => (
           <Cell
@@ -62,12 +63,13 @@ function SmallBoard({
 
       {winner && (
         <div className={`board-winner ${winner.toLowerCase()}`}>
-          {winner === 'tie' ? 'TIE' : winner}
+          {winner === 'X' && <XMark strokeWidth={3.1} />}
+          {winner === 'O' && <OMark strokeWidth={3.1} />}
+          {winner === 'tie' && <span className="board-tie-label">DRAW</span>}
         </div>
       )}
     </div>
   )
 }
-
 
 export default React.memo(SmallBoard)

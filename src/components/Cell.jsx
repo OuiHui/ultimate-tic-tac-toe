@@ -1,4 +1,5 @@
 import React from 'react'
+import { XMark, OMark, NoGoIcon } from './Icons'
 
 function Cell({ value, onClick, onContextMenu, disabled, currentPlayer, isHint, isPlayed, isBestMove, markedBy }) {
   const cellClasses = ['cell']
@@ -14,27 +15,21 @@ function Cell({ value, onClick, onContextMenu, disabled, currentPlayer, isHint, 
 
   return (
     <button
+      type="button"
       className={cellClasses.join(' ')}
       onClick={onClick}
       onContextMenu={onContextMenu}
       disabled={disabled}
+      aria-label={value ? `${value}` : 'Empty cell'}
     >
-      {value}
+      {value === 'X' && <XMark className="cell-mark" strokeWidth={3.3} />}
+      {value === 'O' && <OMark className="cell-mark" strokeWidth={3.3} />}
       {isHint && !value && <span className="hint-indicator" aria-hidden="true" />}
       {markedBy && !value && (
-        <span className="no-go-indicator" aria-hidden="true">
-          <svg
-            className={`no-go-svg ${markedBy.toLowerCase()}-color`}
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" fill="none" />
-            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+        <span className={`no-go-indicator ${markedBy.toLowerCase()}-color`} aria-hidden="true">
+          <NoGoIcon className="no-go-svg" size={18} />
         </span>
       )}
-
     </button>
   )
 }
@@ -50,4 +45,3 @@ export default React.memo(Cell, (prev, next) => (
   prev.isBestMove === next.isBestMove &&
   prev.markedBy === next.markedBy
 ))
-
